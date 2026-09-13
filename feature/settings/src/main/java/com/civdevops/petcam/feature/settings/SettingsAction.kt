@@ -83,4 +83,8 @@ sealed interface SettingsAction {
     data class SetConfirmDelete(
         val enabled: Boolean,
     ) : SettingsAction
+
+    data class SetAutoPlayOnSoundSelection(
+        val enabled: Boolean
+    ) : SettingsAction
 }

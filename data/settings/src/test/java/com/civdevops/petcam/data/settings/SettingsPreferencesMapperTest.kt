@@ -15,10 +15,9 @@ class SettingsPreferencesMapperTest {
 
     @Test
     fun `empty preferences map to product defaults`() {
-        val result =
-            SettingsPreferencesMapper.fromPreferences(
-                mutablePreferencesOf(),
-            )
+        val result = SettingsPreferencesMapper.fromPreferences(
+            mutablePreferencesOf(),
+        )
 
         assertEquals(
             SettingsDefaults.app,
@@ -28,45 +27,29 @@ class SettingsPreferencesMapperTest {
 
     @Test
     fun `stored preferences map to typed settings`() {
-        val preferences =
-            mutablePreferencesOf().apply {
-                this[
-                    SettingsPreferencesKeys.defaultCaptureMode
-                ] = "video"
+        val preferences = mutablePreferencesOf().apply {
+            this[SettingsPreferencesKeys.defaultCaptureMode] = "video"
 
-                this[
-                    SettingsPreferencesKeys.defaultCameraLens
-                ] = "front"
+            this[SettingsPreferencesKeys.defaultCameraLens] = "front"
 
-                this[
-                    SettingsPreferencesKeys.flashMode
-                ] = "auto"
+            this[SettingsPreferencesKeys.flashMode] = "auto"
 
-                this[
-                    SettingsPreferencesKeys.videoQuality
-                ] = "uhd"
+            this[SettingsPreferencesKeys.videoQuality] = "uhd"
 
-                this[
-                    SettingsPreferencesKeys.recordAudio
-                ] = false
+            this[SettingsPreferencesKeys.recordAudio] = false
 
-                this[
-                    SettingsPreferencesKeys.volumeMode
-                ] = "custom"
+            this[SettingsPreferencesKeys.volumeMode] = "custom"
 
-                this[
-                    SettingsPreferencesKeys.customVolumePercent
-                ] = 42
+            this[SettingsPreferencesKeys.customVolumePercent] = 42
 
-                this[
-                    SettingsPreferencesKeys.preferredQuickShareTarget
-                ] = "instagram"
-            }
+            this[SettingsPreferencesKeys.preferredQuickShareTarget] = "instagram"
 
-        val result =
-            SettingsPreferencesMapper.fromPreferences(
-                preferences,
-            )
+            this[SettingsPreferencesKeys.autoPlayOnSoundSelection] = true
+        }
+
+        val result = SettingsPreferencesMapper.fromPreferences(
+            preferences,
+        )
 
         assertEquals(
             CaptureMode.VIDEO,
@@ -107,37 +90,27 @@ class SettingsPreferencesMapperTest {
             QuickShareTarget.INSTAGRAM,
             result.sharing.preferredQuickShareTarget,
         )
+
+        assertEquals(true, result.audio.autoPlayOnSoundSelection)
     }
 
     @Test
     fun `invalid persisted values fall back safely`() {
-        val preferences =
-            mutablePreferencesOf().apply {
-                this[
-                    SettingsPreferencesKeys.defaultCaptureMode
-                ] = "banana"
+        val preferences = mutablePreferencesOf().apply {
+            this[SettingsPreferencesKeys.defaultCaptureMode] = "banana"
 
-                this[
-                    SettingsPreferencesKeys.videoQuality
-                ] = "16k"
+            this[SettingsPreferencesKeys.videoQuality] = "16k"
 
-                this[
-                    SettingsPreferencesKeys.volumeMode
-                ] = "explosion"
+            this[SettingsPreferencesKeys.volumeMode] = "explosion"
 
-                this[
-                    SettingsPreferencesKeys.customVolumePercent
-                ] = 999
+            this[SettingsPreferencesKeys.customVolumePercent] = 999
 
-                this[
-                    SettingsPreferencesKeys.preferredQuickShareTarget
-                ] = "unknown_app"
-            }
+            this[SettingsPreferencesKeys.preferredQuickShareTarget] = "unknown_app"
+        }
 
-        val result =
-            SettingsPreferencesMapper.fromPreferences(
-                preferences,
-            )
+        val result = SettingsPreferencesMapper.fromPreferences(
+            preferences,
+        )
 
         assertEquals(
             SettingsDefaults.camera.defaultMode,

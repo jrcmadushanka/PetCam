@@ -240,6 +240,14 @@ class SettingsViewModel @Inject constructor(
                             action.enabled,
                     )
                 }
+
+            is SettingsAction.SetAutoPlayOnSoundSelection ->
+                updateAudio {
+                    it.copy(
+                        autoPlayOnSoundSelection =
+                            action.enabled,
+                    )
+                }
         }
     }
 

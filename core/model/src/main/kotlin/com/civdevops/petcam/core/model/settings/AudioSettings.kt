@@ -8,6 +8,7 @@ data class AudioSettings(
     val customVolumePercent: Int,
     val loopDuringRecording: Boolean,
     val playOnPhotoCapture: Boolean,
+    val autoPlayOnSoundSelection: Boolean
 ) {
     init {
         require(customVolumePercent in 0..100) {

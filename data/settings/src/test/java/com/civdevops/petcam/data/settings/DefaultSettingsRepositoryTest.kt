@@ -96,6 +96,21 @@ class DefaultSettingsRepositoryTest {
             )
         }
 
+    @Test
+    fun `audio settings update is persisted`() = runTest {
+        val repository = createRepository()
+        val updated = SettingsDefaults.audio.copy(
+            autoPlayOnSoundSelection = true
+        )
+
+        repository.updateAudioSettings(updated)
+
+        assertEquals(
+            updated,
+            repository.observeSettings().first().audio
+        )
+    }
+
     private fun TestScope.createRepository():
             DefaultSettingsRepository {
 

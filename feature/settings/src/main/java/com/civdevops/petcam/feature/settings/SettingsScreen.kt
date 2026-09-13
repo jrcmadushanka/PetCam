@@ -746,6 +746,18 @@ private fun AudioSettingsContent(
             )
         },
     )
+
+    SettingsSwitchRow(
+        title = androidx.compose.ui.res.stringResource(
+            R.string.settings_auto_play_on_sound_selection
+        ),
+        checked = audio.autoPlayOnSoundSelection,
+        onCheckedChange = {
+            onAction(
+                SettingsAction.SetAutoPlayOnSoundSelection(it)
+            )
+        }
+    )
 }
 
 @Composable

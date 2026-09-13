@@ -848,6 +848,22 @@ class CameraViewModelTest {
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `auto play selection setting is exposed to camera UI`() = runTest {
+        val viewModel = createViewModel(
+            cameraRepository = FakeCameraRepository(),
+            settings = sampleSettings(autoPlayOnSoundSelection = true)
+        )
+
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            viewModel.uiState.collect()
+        }
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.autoPlayOnSoundSelection)
+    }
+
     private fun createViewModel(
         cameraRepository: CameraRepository,
         settings: AppSettings = sampleSettings(),
@@ -1067,7 +1083,8 @@ class CameraViewModelTest {
             recordAudio: Boolean = true,
             defaultLens: CameraLens = CameraLens.FRONT,
             playOnPhotoCapture: Boolean = true,
-            loopDuringRecording: Boolean = false
+            loopDuringRecording: Boolean = false,
+            autoPlayOnSoundSelection: Boolean = false
         ) = AppSettings(
             camera = CameraSettings(
                 defaultMode = defaultMode,
@@ -1080,7 +1097,8 @@ class CameraViewModelTest {
                 volumeMode = PetSoundVolumeMode.FollowDevice,
                 customVolumePercent = 75,
                 loopDuringRecording = loopDuringRecording,
-                playOnPhotoCapture = playOnPhotoCapture
+                playOnPhotoCapture = playOnPhotoCapture,
+                autoPlayOnSoundSelection = autoPlayOnSoundSelection
             ), sharing = SharingSettings(
                 autoOpenShareAfterCapture = false, preferredQuickShareTarget = null
             ), experience = ExperienceSettings(

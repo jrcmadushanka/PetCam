@@ -55,5 +55,6 @@ class ResolveEffectiveSoundGainUseCaseTest {
         customVolumePercent = customVolumePercent,
         loopDuringRecording = false,
         playOnPhotoCapture = true,
+        autoPlayOnSoundSelection = false,
     )
 }

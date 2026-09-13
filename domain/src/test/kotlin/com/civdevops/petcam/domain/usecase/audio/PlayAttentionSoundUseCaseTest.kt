@@ -34,7 +34,8 @@ class PlayAttentionSoundUseCaseTest {
                 volumeMode = PetSoundVolumeMode.Custom,
                 customVolumePercent = 35,
                 loopDuringRecording = false,
-                playOnPhotoCapture = true
+                playOnPhotoCapture = true,
+                autoPlayOnSoundSelection = false,
             ),
             loop = true
         )

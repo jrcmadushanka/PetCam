@@ -108,6 +108,7 @@ class SettingsScreenTest {
                 customVolumePercent = 75,
                 loopDuringRecording = false,
                 playOnPhotoCapture = true,
+                autoPlayOnSoundSelection = false,
             ),
             sharing = SharingSettings(
                 autoOpenShareAfterCapture = false,

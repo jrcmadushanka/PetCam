@@ -173,6 +173,23 @@ class SettingsViewModelTest {
 
         }
 
+    @Test
+    fun `auto play selection action updates audio settings`() = runTest {
+        val repository = FakeSettingsRepository(sampleSettings())
+        val viewModel = createViewModel(repository)
+
+        viewModel.uiState.first { it is SettingsUiState.Content }
+
+        viewModel.onAction(
+            SettingsAction.SetAutoPlayOnSoundSelection(true)
+        )
+        advanceUntilIdle()
+
+        assertTrue(
+            repository.current.value.audio.autoPlayOnSoundSelection
+        )
+    }
+
     private fun createViewModel(
         repository: SettingsRepository,
         savedStateHandle: SavedStateHandle =
@@ -280,6 +297,7 @@ class SettingsViewModelTest {
                 customVolumePercent = 75,
                 loopDuringRecording = false,
                 playOnPhotoCapture = true,
+                autoPlayOnSoundSelection = false,
             ),
             sharing = SharingSettings(
                 autoOpenShareAfterCapture = false,

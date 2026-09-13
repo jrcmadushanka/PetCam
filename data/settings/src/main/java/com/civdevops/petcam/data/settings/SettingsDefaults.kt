@@ -28,6 +28,7 @@ internal object SettingsDefaults {
         customVolumePercent = 75,
         loopDuringRecording = false,
         playOnPhotoCapture = true,
+        autoPlayOnSoundSelection = false,
     )
 
     val sharing = SharingSettings(

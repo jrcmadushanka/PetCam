@@ -130,7 +130,8 @@ class CameraViewModel @Inject constructor(
         CameraPresentationSettings(
             captureMode = mode ?: settings.camera.defaultMode,
             recordAudio = settings.camera.recordAudio,
-            keepScreenAwake = settings.experience.keepScreenAwakeWhileRecording
+            keepScreenAwake = settings.experience.keepScreenAwakeWhileRecording,
+            autoPlayOnSoundSelection = settings.audio.autoPlayOnSoundSelection
         )
     }
 
@@ -185,6 +186,7 @@ class CameraViewModel @Inject constructor(
             captureMode = presentation.captureMode,
             recordAudio = presentation.recordAudio,
             keepScreenAwakeWhileRecording = presentation.keepScreenAwake,
+            autoPlayOnSoundSelection = presentation.autoPlayOnSoundSelection,
             photoCapture = photoCapture,
             recordingState = recordingState,
             videoCapture = auxiliary.video.captureState,
@@ -719,7 +721,8 @@ class CameraViewModel @Inject constructor(
     private data class CameraPresentationSettings(
         val captureMode: CaptureMode,
         val recordAudio: Boolean,
-        val keepScreenAwake: Boolean
+        val keepScreenAwake: Boolean,
+        val autoPlayOnSoundSelection: Boolean
     )
 
     private data class VideoUiState(

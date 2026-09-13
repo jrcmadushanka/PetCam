@@ -51,5 +51,6 @@ class AudioSettingsTest {
         customVolumePercent = customVolumePercent,
         loopDuringRecording = false,
         playOnPhotoCapture = true,
+        autoPlayOnSoundSelection = false
     )
 }

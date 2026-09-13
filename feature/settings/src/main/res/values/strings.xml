@@ -108,6 +108,8 @@
         Play sound when taking a photo
     </string>
 
+    <string name="settings_auto_play_on_sound_selection">Preview sound after selection</string>
+
     <!-- Sharing -->
 
     <string name="settings_auto_open_share">

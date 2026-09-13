@@ -38,6 +38,9 @@ internal object SettingsPreferencesKeys {
     val playOnPhotoCapture =
         booleanPreferencesKey("audio_play_on_photo_capture")
 
+    val autoPlayOnSoundSelection =
+        booleanPreferencesKey("audio_auto_play_on_sound_selection")
+
     // Sharing
     val autoOpenShareAfterCapture =
         booleanPreferencesKey("sharing_auto_open_after_capture")

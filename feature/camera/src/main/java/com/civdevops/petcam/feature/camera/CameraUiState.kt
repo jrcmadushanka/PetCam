@@ -9,13 +9,14 @@ data class CameraUiState(
     val captureMode: CaptureMode = CaptureMode.PHOTO,
     val recordAudio: Boolean = true,
     val keepScreenAwakeWhileRecording: Boolean = true,
+    val autoPlayOnSoundSelection: Boolean = false,
     val photoCapture: PhotoCaptureState = PhotoCaptureState.Idle,
     val recordingState: RecordingState = RecordingState.Idle,
     val videoCapture: VideoCaptureState = VideoCaptureState.Idle,
     val recordingCommandFailure: RecordingFailure? = null,
     val videoTorchEnabled: Boolean = false,
     val attentionSound: AttentionSoundUiState = AttentionSoundUiState(),
-    val photoShutterPressed: Boolean = false,
+    val photoShutterPressed: Boolean = false
 ) {
     val recordingInProgress: Boolean
         get() = when (recordingState) {
