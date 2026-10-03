@@ -1,44 +1,26 @@
 package com.civdevops.petcam.feature.camera
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.civdevops.petcam.core.designsystem.component.camera.CameraControlTokens
+import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButton
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.designsystem.theme.CameraPreviewBackground
-import com.civdevops.petcam.core.designsystem.theme.PetCamMotion
-import com.civdevops.petcam.core.designsystem.theme.PetCamSpacing
 import com.civdevops.petcam.core.model.camera.CaptureMode
 import com.civdevops.petcam.core.model.camera.RecordingState
+
+internal const val CAPTURE_SLOT_TAG = "camera_capture_slot"
+internal const val CAMERA_SURFACE_TAG = "camera_single_surface"
 
 @Composable
 fun CameraPreviewScreen(
@@ -51,20 +33,13 @@ fun CameraPreviewScreen(
     modifier: Modifier = Modifier,
     canCapturePhoto: Boolean,
     onRequestCapturePermission: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
 ) {
     CameraPreviewScreenContent(
-        previewStatus = previewStatus,
-        uiState = uiState,
-        layoutMode = currentCameraLayoutMode(),
-        onAction = onAction,
-        onRequestCameraPermission = onRequestCameraPermission,
-        onRetry = onRetry,
-        previewContent = previewContent,
-        modifier = modifier,
-        canCapturePhoto = canCapturePhoto,
-        onRequestCapturePermission = onRequestCapturePermission,
-        onOpenSettings = onOpenSettings
+        previewStatus, uiState, currentCameraLayoutMode(), onAction,
+        onRequestCameraPermission, onRetry, previewContent, modifier,
+        canCapturePhoto, onRequestCapturePermission, onOpenSettings, latestMediaContent
     )
 }
 
@@ -80,219 +55,47 @@ internal fun CameraPreviewScreenContent(
     modifier: Modifier = Modifier,
     canCapturePhoto: Boolean,
     onRequestCapturePermission: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
 ) {
-    val screenModifier =
-        if (
-            uiState.keepScreenAwakeWhileRecording &&
-            uiState.recordingInProgress
-        ) {
-            modifier.keepScreenOn()
-        } else {
-            modifier
-        }
-
     when (previewStatus) {
-        CameraPreviewStatus.PERMISSION_REQUIRED -> {
-            CameraPermissionContent(
-                onRequestCameraPermission = onRequestCameraPermission,
-                modifier = modifier
-            )
-        }
-
-        CameraPreviewStatus.FAILED -> {
-            CameraFailedContent(
-                onRetry = onRetry,
-                modifier = modifier
-            )
-        }
-
-        CameraPreviewStatus.STARTING,
-        CameraPreviewStatus.READY -> {
-            CameraSurfaceContent(
-                status = previewStatus,
-                uiState = uiState,
-                layoutMode = layoutMode,
-                canCapturePhoto = canCapturePhoto,
-                onAction = onAction,
-                onRequestCapturePermission =
-                    onRequestCapturePermission,
-                previewContent = previewContent,
-                modifier = screenModifier,
-                onOpenSettings = onOpenSettings
-            )
-        }
-    }
-}
-
-@Composable
-private fun CameraSurfaceContent(
-    status: CameraPreviewStatus,
-    uiState: CameraUiState,
-    layoutMode: CameraLayoutMode,
-    onAction: (CameraAction) -> Unit,
-    previewContent: @Composable BoxScope.() -> Unit,
-    modifier: Modifier,
-    canCapturePhoto: Boolean,
-    onRequestCapturePermission: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
-    val configuration =
-        uiState.configuration as? CameraConfigurationState.Ready
-
-    val showSupportingPane =
-        layoutMode == CameraLayoutMode.EXPANDED &&
-                status == CameraPreviewStatus.READY &&
-                configuration != null
-
-    Row(modifier = modifier.fillMaxSize()) {
-        CameraPreviewPane(
-            status = status,
-            uiState = uiState,
-            showAttentionSoundControl = !showSupportingPane,
-            canCapturePhoto = canCapturePhoto,
-            onAction = onAction,
-            onRequestCapturePermission =
-                onRequestCapturePermission,
-            previewContent = previewContent,
-            onOpenSettings = onOpenSettings,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+        CameraPreviewStatus.PERMISSION_REQUIRED -> CameraMessage(
+            R.string.camera_permission_title, R.string.camera_permission_message,
+            R.string.camera_permission_allow, onRequestCameraPermission, modifier
         )
-
-        AnimatedVisibility(
-            visible = showSupportingPane,
-            enter = expandHorizontally(
-                expandFrom = Alignment.End,
-                animationSpec = tween(
-                    durationMillis = PetCamMotion.durationLong,
-                    easing = PetCamMotion.emphasizedEasing
-                )
-            ) + fadeIn(
-                animationSpec = tween(
-                    durationMillis = PetCamMotion.durationMedium
-                )
-            ),
-            exit = shrinkHorizontally(
-                shrinkTowards = Alignment.End,
-                animationSpec = tween(
-                    durationMillis = PetCamMotion.durationMedium,
-                    easing = PetCamMotion.standardEasing
-                )
-            ) + fadeOut(
-                animationSpec = tween(
-                    durationMillis = PetCamMotion.durationShort
-                )
-            )
-        ) {
-            AttentionSoundSupportingPane(
-                state = uiState.attentionSound,
-                selectionEnabled =
-                    !uiState.recordingInProgress &&
-                            !uiState.photoShutterPressed,
-                playbackEnabled =
-                    uiState.recordingState != RecordingState.Preparing &&
-                            uiState.recordingState != RecordingState.Finalizing &&
-                            !uiState.photoShutterPressed,
-                onAction = onAction,
-                modifier = Modifier
-                    .width(
-                        CameraControlTokens.supportingPanePreferredWidth
-                    )
-                    .fillMaxHeight()
-            )
-        }
-    }
-}
-
-@Composable
-private fun CameraPreviewPane(
-    status: CameraPreviewStatus,
-    uiState: CameraUiState,
-    showAttentionSoundControl: Boolean,
-    onAction: (CameraAction) -> Unit,
-    previewContent: @Composable BoxScope.() -> Unit,
-    modifier: Modifier,
-    canCapturePhoto: Boolean,
-    onRequestCapturePermission: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        color = CameraPreviewBackground
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            previewContent()
-
-            val configuration = uiState.configuration
-
-            if (configuration is CameraConfigurationState.Ready) {
-                CameraTopControls(
-                    configuration = configuration,
-                    captureMode = uiState.captureMode,
-                    lensSwitchEnabled =
-                        !uiState.recordingInProgress,
-                    videoTorchEnabled =
-                        uiState.videoTorchEnabled,
-                    videoTorchControlEnabled =
-                        uiState.recordingState !=
-                                RecordingState.Preparing &&
-                                uiState.recordingState !=
-                                RecordingState.Finalizing,
-                    onAction = onAction,
-                    onOpenSettings = onOpenSettings,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top
+        CameraPreviewStatus.FAILED -> CameraMessage(
+            R.string.camera_unavailable_title, R.string.camera_unavailable_message,
+            R.string.camera_retry, onRetry, modifier
+        )
+        else -> {
+            val keepAwake = uiState.keepScreenAwakeWhileRecording && uiState.recordingInProgress
+            Surface(
+                modifier = (if (keepAwake) modifier.keepScreenOn() else modifier).fillMaxSize(),
+                color = CameraPreviewBackground
+            ) {
+                Box(Modifier.fillMaxSize().testTag(CAMERA_SURFACE_TAG)) {
+                    previewContent()
+                    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        val landscape = maxWidth > maxHeight && maxHeight >= 272.dp
+                        if (previewStatus == CameraPreviewStatus.READY &&
+                            uiState.configuration is CameraConfigurationState.Ready) {
+                            CameraOverlay(
+                                uiState, landscape, canCapturePhoto, onAction,
+                                onRequestCapturePermission, onOpenSettings, latestMediaContent
                             )
-                        )
-                        .padding(
-                            top = PetCamSpacing.small,
-                            start = PetCamSpacing.large,
-                            end = PetCamSpacing.large
-                        )
-                )
-            }
-
-            if (status == CameraPreviewStatus.READY) {
-                CameraCaptureControls(
-                    uiState = uiState,
-                    showAttentionSoundControl =
-                        showAttentionSoundControl,
-                    canCapturePhoto = canCapturePhoto,
-                    onAction = onAction,
-                    onRequestCapturePermission =
-                        onRequestCapturePermission,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Bottom
-                            )
-                        )
-                        .padding(bottom = PetCamSpacing.large)
-                )
-            }
-
-            if (status == CameraPreviewStatus.STARTING) {
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement =
-                        Arrangement.spacedBy(PetCamSpacing.medium)
-                ) {
-                    CircularProgressIndicator()
-
-                    Text(
-                        text = stringResource(
-                            R.string.camera_starting
-                        ),
-                        color = cameraControlColors().content,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                        }
+                        if (previewStatus == CameraPreviewStatus.STARTING ||
+                            uiState.configuration is CameraConfigurationState.Loading) {
+                            Column(
+                                modifier = Modifier.align(Alignment.Center),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                CircularProgressIndicator()
+                                Text(stringResource(R.string.camera_starting), color = cameraControlColors().content)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -300,190 +103,156 @@ private fun CameraPreviewPane(
 }
 
 @Composable
-private fun CameraCaptureControls(
+private fun BoxWithConstraintsScope.CameraOverlay(
     uiState: CameraUiState,
+    landscape: Boolean,
     canCapturePhoto: Boolean,
     onAction: (CameraAction) -> Unit,
-    onRequestCapturePermission: () -> Unit,
-    showAttentionSoundControl: Boolean,
-    modifier: Modifier = Modifier
+    requestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    latestMediaContent: @Composable () -> Unit
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (showAttentionSoundControl) {
-            AttentionSoundControls(
-                state = uiState.attentionSound,
-                selectionEnabled = !uiState.recordingInProgress && !uiState.photoShutterPressed,
-                playbackEnabled = uiState.recordingState != RecordingState.Preparing &&
-                        uiState.recordingState != RecordingState.Finalizing &&
-                        !uiState.photoShutterPressed,
-                onAction = onAction
-            )
-        }
-
+    val ready = uiState.configuration as CameraConfigurationState.Ready
+    val locked = uiState.recordingInProgress || uiState.photoShutterPressed ||
+        uiState.photoCapture == PhotoCaptureState.Capturing
+    val playbackEnabled = !uiState.photoShutterPressed &&
+        uiState.photoCapture != PhotoCaptureState.Capturing &&
+        uiState.recordingState != RecordingState.Preparing &&
+        uiState.recordingState != RecordingState.Finalizing
+    var scrolling by remember { mutableStateOf(false) }
+    val spineRight = if (landscape) 128.dp else 8.dp
+    val stripBottom = if (landscape) 120.dp else 152.dp
+    CameraSoundSpine(
+        uiState.attentionSound, !locked, onAction, { scrolling = it },
+        Modifier.align(Alignment.BottomEnd)
+            .padding(end = spineRight, bottom = 8.dp, top = 64.dp)
+            .height((maxHeight - 72.dp).coerceAtLeast(0.dp)),
+        wheelGap = if (landscape) 0.dp else 32.dp,
+        hapticsEnabled = uiState.hapticsEnabled
+    )
+    if (scrolling) Box(
+        Modifier.align(Alignment.BottomEnd)
+            .padding(end = spineRight + 32.dp, bottom = stripBottom + 24.dp)
+            .width((maxWidth - spineRight - 48.dp).coerceIn(0.dp, 320.dp))
+            .height(1.dp).background(cameraControlColors().selectedContainer)
+            .testTag(SOUND_SELECTION_LINE_TAG)
+    )
+    FixedSoundStrip(
+        uiState.attentionSound, playbackEnabled, onAction,
+        Modifier.align(Alignment.BottomEnd)
+            .padding(end = spineRight + 72.dp, bottom = stripBottom)
+            .width((maxWidth - spineRight - 136.dp).coerceIn(96.dp, 280.dp))
+    )
+    if (landscape) {
         CameraModeSelector(
-            selectedMode = uiState.captureMode,
-            enabled = !uiState.recordingInProgress,
-            onSelected = { onAction(CameraAction.SetCaptureMode(it)) }
+            uiState.captureMode, !locked, { onAction(CameraAction.SetCaptureMode(it)) },
+            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)
         )
-
-        when (uiState.captureMode) {
-            CaptureMode.PHOTO -> CameraShutterControls(
-                captureState = uiState.photoCapture,
-                canCapturePhoto = canCapturePhoto,
-                onAction = onAction,
-                onRequestCapturePermission = onRequestCapturePermission,
-                shutterPressed = uiState.photoShutterPressed,
-            )
-
-            CaptureMode.VIDEO -> CameraVideoControls(uiState, onAction)
-        }
-    }
-}
-
-@Composable
-private fun CameraPermissionContent(
-    onRequestCameraPermission: () -> Unit,
-    modifier: Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxSize(),
-    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center,
+            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = stringResource(
-                    R.string.camera_permission_title,
-                ),
-                style =
-                    MaterialTheme
-                        .typography
-                        .headlineSmall,
-            )
-
-            Text(
-                text = stringResource(
-                    R.string.camera_permission_message,
-                ),
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodyLarge,
-                modifier = Modifier.padding(
-                    top = 12.dp,
-                    bottom = 24.dp,
-                ),
-            )
-
-            Button(
-                onClick =
-                    onRequestCameraPermission,
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.camera_permission_allow,
-                    ),
-                )
-            }
+            FlashSlot(uiState, onAction)
+            FixedCaptureSlot(uiState, canCapturePhoto, onAction, requestPermission)
+            LensControl(ready.lens, !locked && ready.canSwitchLens, onAction)
         }
-    }
-}
-
-@Composable
-private fun CameraFailedContent(
-    onRetry: () -> Unit,
-    modifier: Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxSize(),
-    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.Center,
+            Modifier.align(Alignment.BottomStart).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = stringResource(
-                    R.string.camera_unavailable_title,
-                ),
-                style =
-                    MaterialTheme
-                        .typography
-                        .headlineSmall,
-            )
-
-            Text(
-                text = stringResource(
-                    R.string.camera_unavailable_message,
-                ),
-                modifier = Modifier.padding(
-                    top = 12.dp,
-                    bottom = 24.dp,
-                ),
-            )
-
-            Button(
-                onClick = onRetry,
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.camera_retry,
-                    ),
-                )
-            }
+            SettingsControl(true, onOpenSettings)
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { latestMediaContent() }
+        }
+    } else {
+        SettingsControl(
+            true, onOpenSettings,
+            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 88.dp)
+        )
+        CameraModeSelector(
+            uiState.captureMode, !locked, { onAction(CameraAction.SetCaptureMode(it)) },
+            Modifier.align(Alignment.BottomStart).padding(start = 64.dp, end = 80.dp, bottom = 96.dp)
+                .width((maxWidth - 144.dp).coerceAtLeast(96.dp))
+        )
+        Row(
+            Modifier.align(Alignment.BottomStart)
+                .padding(start = 8.dp, end = 72.dp, bottom = 8.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { latestMediaContent() }
+            FlashSlot(uiState, onAction)
+            FixedCaptureSlot(uiState, canCapturePhoto, onAction, requestPermission)
+            LensControl(ready.lens, !locked && ready.canSwitchLens, onAction)
         }
     }
-}
-
-@Composable
-private fun CameraShutterControls(
-    captureState: PhotoCaptureState,
-    shutterPressed: Boolean,
-    canCapturePhoto: Boolean,
-    onAction: (CameraAction) -> Unit,
-    onRequestCapturePermission: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val enabled = captureState != PhotoCaptureState.Capturing
-
     Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        when (captureState) {
-            is PhotoCaptureState.Saved ->
-                Text(stringResource(R.string.camera_photo_saved), color = Color.White)
-
-            is PhotoCaptureState.Failed ->
-                Text(
-                    stringResource(R.string.camera_photo_failed),
-                    color = MaterialTheme.colorScheme.error
-                )
-
-            else -> Unit
+        RecordingStatus(uiState.recordingState)
+        when {
+            uiState.recordingCommandFailure != null -> CameraStatusMessage(stringResource(R.string.camera_recording_action_failed), true)
+            uiState.photoCapture is PhotoCaptureState.Failed -> CameraStatusMessage(stringResource(R.string.camera_photo_failed), true)
+            uiState.videoCapture is VideoCaptureState.Failed -> CameraStatusMessage(stringResource(R.string.camera_video_failed), true)
+            uiState.attentionSound.playbackState is com.civdevops.petcam.domain.audio.AttentionSoundPlaybackState.Failed -> CameraStatusMessage(stringResource(R.string.camera_attention_failed), true)
+            uiState.photoCapture is PhotoCaptureState.Saved -> CameraStatusMessage(stringResource(R.string.camera_photo_saved), false)
+            uiState.videoCapture is VideoCaptureState.Saved -> CameraStatusMessage(stringResource(R.string.camera_video_saved), false)
         }
+    }
+}
 
-        PhotoShutterButton(
-            enabled = enabled,
-            shutterPressed = shutterPressed,
-            canCapturePhoto = canCapturePhoto,
-            onAction = onAction,
-            onRequestCapturePermission = onRequestCapturePermission
-        )
+@Composable
+private fun FixedCaptureSlot(state: CameraUiState, canCapturePhoto: Boolean, onAction: (CameraAction) -> Unit, requestPermission: () -> Unit) {
+    Box(Modifier.size(width = 96.dp, height = 80.dp).testTag(CAPTURE_SLOT_TAG), contentAlignment = Alignment.Center) {
+        if (state.captureMode == CaptureMode.PHOTO) PhotoShutterButton(
+            state.photoCapture != PhotoCaptureState.Capturing, state.photoShutterPressed,
+            canCapturePhoto, onAction, requestPermission
+        ) else CameraVideoControls(state, onAction)
+    }
+}
+
+@Composable
+private fun FlashSlot(state: CameraUiState, onAction: (CameraAction) -> Unit) {
+    val ready = state.configuration as CameraConfigurationState.Ready
+    if (state.captureMode == CaptureMode.PHOTO) PhotoFlashControl(ready, onAction)
+    else VideoTorchControl(
+        ready, state.videoTorchEnabled,
+        state.recordingState != RecordingState.Preparing && state.recordingState != RecordingState.Finalizing,
+        onAction
+    )
+}
+
+@Composable
+private fun SettingsControl(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CameraIconButton(
+        Icons.Rounded.Settings, stringResource(R.string.camera_settings), onClick,
+        modifier = modifier.testTag(SETTINGS_CONTROL_TEST_TAG), enabled = enabled
+    )
+}
+
+@Composable
+internal fun LatestMediaPlaceholder() {
+    Icon(
+        Icons.Rounded.PhotoLibrary,
+        stringResource(R.string.camera_latest_media_unavailable),
+        tint = cameraControlColors().content,
+        modifier = Modifier.size(32.dp)
+    )
+}
+
+@Composable
+private fun CameraMessage(title: Int, message: Int, action: Int, onClick: () -> Unit, modifier: Modifier) {
+    Surface(modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(message), modifier = Modifier.padding(vertical = 16.dp))
+            Button(onClick) { Text(stringResource(action)) }
+        }
     }
 }

@@ -1,7 +1,7 @@
 package com.civdevops.petcam.feature.camera
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.window.core.layout.WindowSizeClass
 
@@ -13,9 +13,7 @@ internal enum class CameraLayoutMode {
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 internal fun currentCameraLayoutMode(): CameraLayoutMode {
-    val windowSizeClass = currentWindowAdaptiveInfo(
-        supportLargeAndXLargeWidth = true
-    ).windowSizeClass
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
 
     return cameraLayoutMode(windowSizeClass)
 }

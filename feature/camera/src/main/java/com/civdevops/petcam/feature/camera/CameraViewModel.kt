@@ -42,6 +42,7 @@ import com.civdevops.petcam.domain.usecase.settings.ObserveSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +78,7 @@ class CameraViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val appSettings = observeSettingsUseCase()
+    private var selectionPreviewJob: Job? = null
     private val capabilities = MutableStateFlow<CameraCapabilities?>(null)
     private val lensOverride = MutableStateFlow<CameraLens?>(null)
     private val flashOverride = MutableStateFlow<FlashMode?>(null)
@@ -131,7 +133,8 @@ class CameraViewModel @Inject constructor(
             captureMode = mode ?: settings.camera.defaultMode,
             recordAudio = settings.camera.recordAudio,
             keepScreenAwake = settings.experience.keepScreenAwakeWhileRecording,
-            autoPlayOnSoundSelection = settings.audio.autoPlayOnSoundSelection
+            autoPlayOnSoundSelection = settings.audio.autoPlayOnSoundSelection,
+            hapticsEnabled = settings.experience.hapticsEnabled
         )
     }
 
@@ -187,6 +190,7 @@ class CameraViewModel @Inject constructor(
             recordAudio = presentation.recordAudio,
             keepScreenAwakeWhileRecording = presentation.keepScreenAwake,
             autoPlayOnSoundSelection = presentation.autoPlayOnSoundSelection,
+            hapticsEnabled = presentation.hapticsEnabled,
             photoCapture = photoCapture,
             recordingState = recordingState,
             videoCapture = auxiliary.video.captureState,
@@ -202,6 +206,12 @@ class CameraViewModel @Inject constructor(
     )
 
     init {
+        viewModelScope.launch {
+            appSettings.map { it.audio.autoPlayOnSoundSelection }
+                .distinctUntilChanged().collect { enabled ->
+                    if (!enabled) cancelSelectionPreview()
+                }
+        }
         viewModelScope.launch {
             observeRecordingStateUseCase().collect { state ->
                 if (state is RecordingState.Failed ||
@@ -235,7 +245,11 @@ class CameraViewModel @Inject constructor(
     }
 
     fun onAction(action: CameraAction) {
+        if (action !is CameraAction.AttentionSoundSelectionSettled &&
+            action != CameraAction.CameraActive) cancelSelectionPreview()
         when (action) {
+            CameraAction.AttentionSoundScrollStarted -> Unit
+            is CameraAction.AttentionSoundSelectionSettled -> settleAttentionSound(action.soundId)
             CameraAction.SwitchLens -> switchLens()
             CameraAction.CycleFlash -> cycleFlash()
             CameraAction.CapturePhoto -> capturePhoto()
@@ -608,7 +622,8 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun selectAttentionCategory(category: PetSoundCategory) {
-        if (uiState.value.recordingInProgress) return
+        if (uiState.value.recordingInProgress || photoShutterPressed.value ||
+            photoCaptureState.value == PhotoCaptureState.Capturing) return
         if (category !in attentionSoundState.value.categories) return
 
         stopAttentionSound()
@@ -617,12 +632,43 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun selectAttentionSound(soundId: PetSoundId) {
-        if (uiState.value.recordingInProgress) return
+        if (uiState.value.recordingInProgress || photoShutterPressed.value ||
+            photoCaptureState.value == PhotoCaptureState.Capturing) return
         if (attentionSoundState.value.sounds.none { it.id == soundId }) return
+        if (attentionSoundState.value.selectedSoundId == soundId) return
 
         stopAttentionSound()
         selectedAttentionSound.value = soundId
     }
+
+    private fun cancelSelectionPreview() {
+        selectionPreviewJob?.cancel()
+        selectionPreviewJob = null
+    }
+
+    private fun settleAttentionSound(soundId: PetSoundId) {
+        cancelSelectionPreview()
+        if (!canPreviewSelection()) return
+        if (attentionSoundState.value.sounds.none { it.id == soundId }) return
+        val changed = attentionSoundState.value.selectedSoundId != soundId
+        if (!changed) return
+        selectedAttentionSound.value = soundId
+        val stopJob = viewModelScope.launch { stopAttentionSoundSafely() }
+        selectionPreviewJob = viewModelScope.launch {
+            delay(500)
+            // Never let a delayed stop from selection terminate the new preview.
+            stopJob.join()
+            val settings = appSettings.first().audio
+            if (!settings.autoPlayOnSoundSelection || !canPreviewSelection() ||
+                attentionSoundState.value.selectedSoundId != soundId) return@launch
+            attentionPauseOrigin = null
+            playSelectedAttentionSound(settings, loop = false)
+        }
+    }
+
+    private fun canPreviewSelection(): Boolean = cameraActive &&
+        !uiState.value.recordingInProgress && !photoShutterPressed.value &&
+        photoCaptureState.value != PhotoCaptureState.Capturing
 
     private fun toggleAttentionSoundPlayback() {
         when (attentionSoundState.value.playbackState) {
@@ -722,7 +768,8 @@ class CameraViewModel @Inject constructor(
         val captureMode: CaptureMode,
         val recordAudio: Boolean,
         val keepScreenAwake: Boolean,
-        val autoPlayOnSoundSelection: Boolean
+        val autoPlayOnSoundSelection: Boolean,
+        val hapticsEnabled: Boolean
     )
 
     private data class VideoUiState(

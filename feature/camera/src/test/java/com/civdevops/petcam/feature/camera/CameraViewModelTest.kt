@@ -56,6 +56,7 @@ import com.civdevops.petcam.domain.usecase.settings.ObserveSettingsUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -864,13 +866,145 @@ class CameraViewModelTest {
         assertTrue(viewModel.uiState.value.autoPlayOnSoundSelection)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `settled sound previews once at exactly 500 milliseconds`() = runTest {
+        val player = FakeAttentionSoundPlayer()
+        val viewModel = createViewModel(
+            FakeCameraRepository(), sampleSettings(autoPlayOnSoundSelection = true), player,
+            selectionTestSounds()
+        )
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+        runCurrent()
+        val target = selectionTestSounds()[1].id
+        viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(target))
+        runCurrent()
+        advanceTimeBy(499)
+        runCurrent()
+        assertEquals(0, player.playCount)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(1, player.playCount)
+        assertEquals(target, player.lastSoundId)
+        assertFalse(player.lastLoop)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `new scrolling cancels pending preview`() = runTest {
+        val player = FakeAttentionSoundPlayer()
+        val viewModel = createViewModel(
+            FakeCameraRepository(), sampleSettings(autoPlayOnSoundSelection = true), player,
+            selectionTestSounds()
+        )
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+        runCurrent()
+        viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[1].id))
+        runCurrent()
+        advanceTimeBy(250)
+        viewModel.onAction(CameraAction.AttentionSoundScrollStarted)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(0, player.playCount)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `only latest settled selection previews`() = runTest {
+        val player = FakeAttentionSoundPlayer()
+        val viewModel = createViewModel(
+            FakeCameraRepository(), sampleSettings(autoPlayOnSoundSelection = true), player,
+            selectionTestSounds()
+        )
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+        runCurrent()
+        viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[1].id))
+        runCurrent()
+        advanceTimeBy(250)
+        viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[2].id))
+        runCurrent()
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(1, player.playCount)
+        assertEquals(selectionTestSounds()[2].id, player.lastSoundId)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `camera exit mode change and manual playback cancel pending preview`() = runTest {
+        for (action in listOf(CameraAction.CameraInactive, CameraAction.SetCaptureMode(CaptureMode.VIDEO), CameraAction.ToggleAttentionSoundPlayback)) {
+            val player = FakeAttentionSoundPlayer()
+            val viewModel = createViewModel(
+                FakeCameraRepository(), sampleSettings(autoPlayOnSoundSelection = true), player,
+                selectionTestSounds()
+            )
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+            runCurrent()
+            viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[1].id))
+            runCurrent()
+            viewModel.onAction(action)
+            runCurrent()
+            val manualPlayCount = player.playCount
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(manualPlayCount, player.playCount)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `disabled preview invalid sound and unchanged selection never play`() = runTest {
+        for (enabled in listOf(false, true)) {
+            val player = FakeAttentionSoundPlayer()
+            val viewModel = createViewModel(
+                FakeCameraRepository(), sampleSettings(autoPlayOnSoundSelection = enabled), player,
+                selectionTestSounds()
+            )
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+            runCurrent()
+            viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(PetSoundId("missing")))
+            runCurrent()
+            viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[0].id))
+            runCurrent()
+            if (!enabled) viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[1].id))
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(0, player.playCount)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `disabling selection preview during debounce cancels it`() = runTest {
+        val settings = sampleSettings(autoPlayOnSoundSelection = true)
+        val repository = FakeSettingsRepository(settings)
+        val player = FakeAttentionSoundPlayer()
+        val viewModel = createViewModel(FakeCameraRepository(), settings, player, selectionTestSounds(), repository)
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { viewModel.uiState.collect() }
+        runCurrent()
+        viewModel.onAction(CameraAction.AttentionSoundSelectionSettled(selectionTestSounds()[1].id))
+        runCurrent()
+        advanceTimeBy(250)
+        repository.updateAudioSettings(settings.audio.copy(autoPlayOnSoundSelection = false))
+        runCurrent()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(0, player.playCount)
+    }
+
+    private fun selectionTestSounds(): List<PetSound> {
+        val first = testSounds()[0]
+        return listOf(first, first.copy(id = PetSoundId("starter:dog_02"), name = "Dog two"), first.copy(id = PetSoundId("starter:dog_03"), name = "Dog three"))
+    }
+
     private fun createViewModel(
         cameraRepository: CameraRepository,
         settings: AppSettings = sampleSettings(),
-        attentionPlayer: AttentionSoundPlayer = FakeAttentionSoundPlayer()
+        attentionPlayer: AttentionSoundPlayer = FakeAttentionSoundPlayer(),
+        sounds: List<PetSound> = testSounds(),
+        settingsRepository: SettingsRepository = FakeSettingsRepository(settings)
     ): CameraViewModel {
-        val settingsRepository = FakeSettingsRepository(settings)
-        val soundRepository = FakePetSoundRepository(testSounds())
+        val soundRepository = FakePetSoundRepository(sounds)
         val gainUseCase = ResolveEffectiveSoundGainUseCase()
 
         return CameraViewModel(
@@ -1039,7 +1173,9 @@ class CameraViewModelTest {
             this.settings.value = this.settings.value.copy(camera = settings)
         }
 
-        override suspend fun updateAudioSettings(settings: AudioSettings) = Unit
+        override suspend fun updateAudioSettings(settings: AudioSettings) {
+            this.settings.value = this.settings.value.copy(audio = settings)
+        }
         override suspend fun updateSharingSettings(settings: SharingSettings) = Unit
         override suspend fun updateExperienceSettings(settings: ExperienceSettings) = Unit
     }

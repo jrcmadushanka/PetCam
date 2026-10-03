@@ -70,7 +70,7 @@ internal fun CameraTopControls(
 }
 
 @Composable
-private fun PhotoFlashControl(
+internal fun PhotoFlashControl(
     configuration: CameraConfigurationState.Ready,
     onAction: (CameraAction) -> Unit
 ) {
@@ -105,7 +105,7 @@ private fun PhotoFlashControl(
 }
 
 @Composable
-private fun VideoTorchControl(
+internal fun VideoTorchControl(
     configuration: CameraConfigurationState.Ready,
     torchEnabled: Boolean,
     controlEnabled: Boolean,
@@ -132,7 +132,7 @@ private fun VideoTorchControl(
 }
 
 @Composable
-private fun LensControl(
+internal fun LensControl(
     lens: CameraLens,
     enabled: Boolean,
     onAction: (CameraAction) -> Unit

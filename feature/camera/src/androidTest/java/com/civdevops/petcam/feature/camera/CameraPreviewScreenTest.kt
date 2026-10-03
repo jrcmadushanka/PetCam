@@ -579,21 +579,26 @@ class CameraPreviewScreenTest {
     }
 
     @Test
-    fun attentionSoundSupportingPaneIsDisplayedWhenComposed() {
+    fun expandedLayoutUsesSingleCameraSurface() {
         composeRule.setContent {
             PetCamTheme {
-                AttentionSoundSupportingPane(
-                    state = readyState().attentionSound,
-                    selectionEnabled = true,
-                    playbackEnabled = false,
+                CameraPreviewScreenContent(
+                    previewStatus = CameraPreviewStatus.READY,
+                    uiState = readyState(),
+                    layoutMode = CameraLayoutMode.EXPANDED,
+                    canCapturePhoto = true,
                     onAction = {},
-                    modifier = Modifier.fillMaxSize()
+                    onRequestCameraPermission = {},
+                    onRequestCapturePermission = {},
+                    onRetry = {},
+                    previewContent = {},
+                    onOpenSettings = {}
                 )
             }
         }
 
         composeRule
-            .onNodeWithTag(ATTENTION_SOUND_SUPPORTING_PANE_TEST_TAG)
+            .onNodeWithTag(CAMERA_SURFACE_TAG)
             .assertIsDisplayed()
     }
 

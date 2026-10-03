@@ -381,7 +381,7 @@ internal fun AttentionSoundPicker(
     }
 }
 
-private fun playbackIcon(
+internal fun playbackIcon(
     state: AttentionSoundPlaybackState
 ): ImageVector {
     return when (state) {
@@ -394,7 +394,7 @@ private fun playbackIcon(
     }
 }
 
-private fun attentionCategoryIcon(
+internal fun attentionCategoryIcon(
     category: PetSoundCategory
 ): ImageVector {
     return when (category) {
@@ -409,7 +409,7 @@ private fun attentionCategoryIcon(
 }
 
 @Composable
-private fun attentionCategoryLabel(
+internal fun attentionCategoryLabel(
     category: PetSoundCategory
 ): String {
     return when (category) {
@@ -423,7 +423,7 @@ private fun attentionCategoryLabel(
 }
 
 @Composable
-private fun attentionPlaybackLabel(
+internal fun attentionPlaybackLabel(
     state: AttentionSoundPlaybackState
 ): String {
     return when (state) {

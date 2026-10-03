@@ -25,7 +25,8 @@ fun CameraRoute(
     onRetry: () -> Unit,
     onConfigurationChanged: (CameraLens, FlashMode) -> Unit,
     previewContent: @Composable BoxScope.() -> Unit,
-    viewModel: CameraViewModel = hiltViewModel()
+    viewModel: CameraViewModel = hiltViewModel(),
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -72,6 +73,7 @@ fun CameraRoute(
         onRequestCapturePermission = onRequestCapturePermission,
         onRetry = onRetry,
         previewContent = previewContent,
-        onOpenSettings = onOpenSettings
+        onOpenSettings = onOpenSettings,
+        latestMediaContent = latestMediaContent
     )
 }
