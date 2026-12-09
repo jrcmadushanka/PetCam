@@ -1,9 +1,18 @@
 package com.civdevops.petcam.feature.camera
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.FiberManualRecord
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,42 +29,86 @@ import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButtonT
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.model.camera.RecordingState
 
+internal const val RECORDING_CONTROL_GROUP_TAG = "camera_recording_controls"
+internal const val RECORDING_TIMER_TAG = "camera_recording_timer"
+
+/** How Pause/Resume and Stop are arranged inside the fixed capture slot. */
+internal enum class RecordingControlsArrangement {
+    /** Portrait: the accepted side-by-side pair. */
+    SideBySide,
+
+    /** Landscape: one attached vertical pill on the action rail. */
+    Stacked
+}
+
+/**
+ * Video capture control. Fills the caller's fixed capture slot so Idle, Preparing, Recording,
+ * Paused and Finalizing all occupy the same envelope and never move neighbouring controls.
+ */
 @Composable
-internal fun CameraVideoControls(uiState: CameraUiState, onAction: (CameraAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun CameraVideoControls(
+    uiState: CameraUiState,
+    onAction: (CameraAction) -> Unit,
+    modifier: Modifier = Modifier,
+    arrangement: RecordingControlsArrangement = RecordingControlsArrangement.SideBySide
+) {
     val ready = uiState.configuration as? CameraConfigurationState.Ready ?: return
     val haptics = LocalHapticFeedback.current
     fun dispatch(action: CameraAction) {
         if (uiState.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onAction(action)
     }
-    Box(modifier.size(width = 96.dp, height = 80.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (val state = uiState.recordingState) {
-            is RecordingState.Recording, is RecordingState.Paused -> Row {
+            is RecordingState.Recording, is RecordingState.Paused -> {
                 val paused = state is RecordingState.Paused
-                CameraIconButton(
-                    imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                    contentDescription = stringResource(if (paused) R.string.camera_resume_recording else R.string.camera_pause_recording),
-                    onClick = { dispatch(if (paused) CameraAction.ResumeVideoRecording else CameraAction.PauseVideoRecording) },
-                    tone = CameraIconButtonTone.Accent,
-                    size = 48.dp
-                )
-                CameraIconButton(
-                    Icons.Rounded.Stop, stringResource(R.string.camera_stop_recording),
-                    { dispatch(CameraAction.StopVideoRecording) },
-                    tone = CameraIconButtonTone.Recording,
-                    size = 48.dp
-                )
+                val pauseOrResume: @Composable () -> Unit = {
+                    CameraIconButton(
+                        imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        contentDescription = stringResource(
+                            if (paused) R.string.camera_resume_recording else R.string.camera_pause_recording
+                        ),
+                        onClick = {
+                            dispatch(if (paused) CameraAction.ResumeVideoRecording else CameraAction.PauseVideoRecording)
+                        },
+                        tone = CameraIconButtonTone.Accent
+                    )
+                }
+                val stop: @Composable () -> Unit = {
+                    CameraIconButton(
+                        imageVector = Icons.Rounded.Stop,
+                        contentDescription = stringResource(R.string.camera_stop_recording),
+                        onClick = { dispatch(CameraAction.StopVideoRecording) },
+                        tone = CameraIconButtonTone.Recording
+                    )
+                }
+                when (arrangement) {
+                    RecordingControlsArrangement.SideBySide ->
+                        Row(Modifier.testTag(RECORDING_CONTROL_GROUP_TAG)) { pauseOrResume(); stop() }
+
+                    RecordingControlsArrangement.Stacked -> Surface(
+                        modifier = Modifier.testTag(RECORDING_CONTROL_GROUP_TAG),
+                        shape = RoundedCornerShape(percent = 50),
+                        color = cameraControlColors().container
+                    ) {
+                        // Attached: no gap, one pill container; each target stays 48 dp.
+                        Column { pauseOrResume(); stop() }
+                    }
+                }
             }
+
             else -> {
                 val busy = state == RecordingState.Preparing || state == RecordingState.Finalizing
                 CameraIconButton(
                     imageVector = if (busy) Icons.Rounded.HourglassTop else Icons.Rounded.FiberManualRecord,
-                    contentDescription = stringResource(when {
-                        state == RecordingState.Preparing -> R.string.camera_recording_starting
-                        state == RecordingState.Finalizing -> R.string.camera_recording_saving
-                        !ready.videoSupported -> R.string.camera_video_unavailable
-                        else -> R.string.camera_start_recording
-                    }),
+                    contentDescription = stringResource(
+                        when {
+                            state == RecordingState.Preparing -> R.string.camera_recording_starting
+                            state == RecordingState.Finalizing -> R.string.camera_recording_saving
+                            !ready.videoSupported -> R.string.camera_video_unavailable
+                            else -> R.string.camera_start_recording
+                        }
+                    ),
                     onClick = { dispatch(CameraAction.StartVideoRecording) },
                     enabled = !busy && ready.videoSupported,
                     tone = CameraIconButtonTone.Recording,
@@ -74,7 +127,12 @@ internal fun RecordingStatus(state: RecordingState) {
         is RecordingState.Paused -> state.elapsedMillis
         else -> return
     }
-    CameraStatusMessage(formatRecordingDuration(elapsed), false, Modifier.testTag("camera_recording_timer"))
+    CameraStatusMessage(
+        formatRecordingDuration(elapsed),
+        false,
+        // Deliberately not a live region: the timer is read on focus, not announced every second.
+        Modifier.testTag(RECORDING_TIMER_TAG)
+    )
 }
 
 @Composable

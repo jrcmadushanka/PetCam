@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.civdevops.petcam.core.designsystem.theme.CameraControlSurface
 import com.civdevops.petcam.core.designsystem.theme.CameraRecording
 import com.civdevops.petcam.core.designsystem.theme.CameraScrim
@@ -20,11 +22,8 @@ object CameraControlTokens {
     val videoShutterSize: Dp = 72.dp
     val standardIconSize: Dp = 24.dp
     val prominentIconSize: Dp = 28.dp
-    val supportingPaneMinWidth: Dp = 320.dp
-    val supportingPaneMaxWidth: Dp = 400.dp
-    val compactControlsMaxWidth: Dp = 480.dp
-    val overlayContentMaxWidth: Dp = 560.dp
-    val supportingPanePreferredWidth: Dp = 360.dp
+    /** Tiny single-line caption under each landscape sound icon. */
+    val soundCaptionTextSize: TextUnit = 9.sp
 
     const val disabledContentAlpha = 0.38f
     const val secondaryContentAlpha = 0.72f

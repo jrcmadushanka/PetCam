@@ -1,6 +1,5 @@
 package com.civdevops.petcam.feature.camera
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -13,6 +12,7 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButton
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.designsystem.theme.CameraPreviewBackground
@@ -21,6 +21,8 @@ import com.civdevops.petcam.core.model.camera.RecordingState
 
 internal const val CAPTURE_SLOT_TAG = "camera_capture_slot"
 internal const val CAMERA_SURFACE_TAG = "camera_single_surface"
+internal const val LANDSCAPE_ACTION_RAIL_TAG = "camera_landscape_action_rail"
+internal const val LATEST_MEDIA_TAG = "camera_latest_media"
 
 @Composable
 fun CameraPreviewScreen(
@@ -37,7 +39,7 @@ fun CameraPreviewScreen(
     latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
 ) {
     CameraPreviewScreenContent(
-        previewStatus, uiState, currentCameraLayoutMode(), onAction,
+        previewStatus, uiState, onAction,
         onRequestCameraPermission, onRetry, previewContent, modifier,
         canCapturePhoto, onRequestCapturePermission, onOpenSettings, latestMediaContent
     )
@@ -47,7 +49,6 @@ fun CameraPreviewScreen(
 internal fun CameraPreviewScreenContent(
     previewStatus: CameraPreviewStatus,
     uiState: CameraUiState,
-    layoutMode: CameraLayoutMode,
     onAction: (CameraAction) -> Unit,
     onRequestCameraPermission: () -> Unit,
     onRetry: () -> Unit,
@@ -56,7 +57,8 @@ internal fun CameraPreviewScreenContent(
     canCapturePhoto: Boolean,
     onRequestCapturePermission: () -> Unit,
     onOpenSettings: () -> Unit,
-    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() },
+    landscapeControlSide: CameraControlSide = CameraControlSide.End
 ) {
     when (previewStatus) {
         CameraPreviewStatus.PERMISSION_REQUIRED -> CameraMessage(
@@ -81,7 +83,8 @@ internal fun CameraPreviewScreenContent(
                             uiState.configuration is CameraConfigurationState.Ready) {
                             CameraOverlay(
                                 uiState, landscape, canCapturePhoto, onAction,
-                                onRequestCapturePermission, onOpenSettings, latestMediaContent
+                                onRequestCapturePermission, onOpenSettings, latestMediaContent,
+                                landscapeControlSide
                             )
                         }
                         if (previewStatus == CameraPreviewStatus.STARTING ||
@@ -102,6 +105,28 @@ internal fun CameraPreviewScreenContent(
     }
 }
 
+/**
+ * Accepted portrait composition (handoff section 11). All portrait placements derive from
+ * these values so tests and future tweaks share one source.
+ */
+internal object PortraitOverlayMetrics {
+    val edge = 8.dp
+    val captureBottom = 8.dp
+    /** Side controls (48 dp) share the capture slot's vertical centre: 8 + 80/2 - 48/2. */
+    val sideControlBottom = 24.dp
+    /** Preferred distance from the capture centre to the flash and lens centres. */
+    val sideControlOffset = 84.dp
+    val minSideControlOffset = 64.dp
+    /** Settings and the mode selector sit on one line above the control row. */
+    val secondaryRowBottom = 96.dp
+    val modeSelectorStart = 64.dp
+    val stripBottom = 152.dp
+    val spineTop = 64.dp
+    val spineWheelGap = 32.dp
+    /** Clearance kept between the spine column and content to its left. */
+    val spineClearance = SoundSpineWidth + 8.dp
+}
+
 @Composable
 private fun BoxWithConstraintsScope.CameraOverlay(
     uiState: CameraUiState,
@@ -110,83 +135,13 @@ private fun BoxWithConstraintsScope.CameraOverlay(
     onAction: (CameraAction) -> Unit,
     requestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
-    latestMediaContent: @Composable () -> Unit
+    latestMediaContent: @Composable () -> Unit,
+    landscapeControlSide: CameraControlSide
 ) {
-    val ready = uiState.configuration as CameraConfigurationState.Ready
-    val locked = uiState.recordingInProgress || uiState.photoShutterPressed ||
-        uiState.photoCapture == PhotoCaptureState.Capturing
-    val playbackEnabled = !uiState.photoShutterPressed &&
-        uiState.photoCapture != PhotoCaptureState.Capturing &&
-        uiState.recordingState != RecordingState.Preparing &&
-        uiState.recordingState != RecordingState.Finalizing
-    var scrolling by remember { mutableStateOf(false) }
-    val spineRight = if (landscape) 128.dp else 8.dp
-    val stripBottom = if (landscape) 120.dp else 152.dp
-    CameraSoundSpine(
-        uiState.attentionSound, !locked, onAction, { scrolling = it },
-        Modifier.align(Alignment.BottomEnd)
-            .padding(end = spineRight, bottom = 8.dp, top = 64.dp)
-            .height((maxHeight - 72.dp).coerceAtLeast(0.dp)),
-        wheelGap = if (landscape) 0.dp else 32.dp,
-        hapticsEnabled = uiState.hapticsEnabled
+    val controls = CameraOverlayControls(
+        uiState, canCapturePhoto, onAction, requestPermission, onOpenSettings, latestMediaContent
     )
-    if (scrolling) Box(
-        Modifier.align(Alignment.BottomEnd)
-            .padding(end = spineRight + 32.dp, bottom = stripBottom + 24.dp)
-            .width((maxWidth - spineRight - 48.dp).coerceIn(0.dp, 320.dp))
-            .height(1.dp).background(cameraControlColors().selectedContainer)
-            .testTag(SOUND_SELECTION_LINE_TAG)
-    )
-    FixedSoundStrip(
-        uiState.attentionSound, playbackEnabled, onAction,
-        Modifier.align(Alignment.BottomEnd)
-            .padding(end = spineRight + 72.dp, bottom = stripBottom)
-            .width((maxWidth - spineRight - 136.dp).coerceIn(96.dp, 280.dp))
-    )
-    if (landscape) {
-        CameraModeSelector(
-            uiState.captureMode, !locked, { onAction(CameraAction.SetCaptureMode(it)) },
-            Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)
-        )
-        Column(
-            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FlashSlot(uiState, onAction)
-            FixedCaptureSlot(uiState, canCapturePhoto, onAction, requestPermission)
-            LensControl(ready.lens, !locked && ready.canSwitchLens, onAction)
-        }
-        Column(
-            Modifier.align(Alignment.BottomStart).padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SettingsControl(true, onOpenSettings)
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { latestMediaContent() }
-        }
-    } else {
-        SettingsControl(
-            true, onOpenSettings,
-            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 88.dp)
-        )
-        CameraModeSelector(
-            uiState.captureMode, !locked, { onAction(CameraAction.SetCaptureMode(it)) },
-            Modifier.align(Alignment.BottomStart).padding(start = 64.dp, end = 80.dp, bottom = 96.dp)
-                .width((maxWidth - 144.dp).coerceAtLeast(96.dp))
-        )
-        Row(
-            Modifier.align(Alignment.BottomStart)
-                .padding(start = 8.dp, end = 72.dp, bottom = 8.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { latestMediaContent() }
-            FlashSlot(uiState, onAction)
-            FixedCaptureSlot(uiState, canCapturePhoto, onAction, requestPermission)
-            LensControl(ready.lens, !locked && ready.canSwitchLens, onAction)
-        }
-    }
+    if (landscape) LandscapeCameraOverlay(controls, landscapeControlSide) else PortraitCameraOverlay(controls)
     Column(
         Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -203,13 +158,201 @@ private fun BoxWithConstraintsScope.CameraOverlay(
     }
 }
 
+/** Shared inputs and derived enablement for both orientation overlays. */
+private class CameraOverlayControls(
+    val uiState: CameraUiState,
+    val canCapturePhoto: Boolean,
+    val onAction: (CameraAction) -> Unit,
+    val requestPermission: () -> Unit,
+    val onOpenSettings: () -> Unit,
+    val latestMediaContent: @Composable () -> Unit
+) {
+    val ready = uiState.configuration as CameraConfigurationState.Ready
+    val locked = uiState.recordingInProgress || uiState.photoShutterPressed ||
+        uiState.photoCapture == PhotoCaptureState.Capturing
+    val playbackEnabled = !uiState.photoShutterPressed &&
+        uiState.photoCapture != PhotoCaptureState.Capturing &&
+        uiState.recordingState != RecordingState.Preparing &&
+        uiState.recordingState != RecordingState.Finalizing
+}
+
 @Composable
-private fun FixedCaptureSlot(state: CameraUiState, canCapturePhoto: Boolean, onAction: (CameraAction) -> Unit, requestPermission: () -> Unit) {
-    Box(Modifier.size(width = 96.dp, height = 80.dp).testTag(CAPTURE_SLOT_TAG), contentAlignment = Alignment.Center) {
+private fun BoxWithConstraintsScope.PortraitCameraOverlay(c: CameraOverlayControls) {
+    val m = PortraitOverlayMetrics
+    val state = c.uiState
+    // Capture is mathematically centred; flash and lens are symmetric about it. The offset only
+    // shrinks on very narrow windows so the lens never collides with the sound spine column.
+    val sideOffset = (maxWidth / 2 - m.edge - SoundSpineWidth - 24.dp)
+        .coerceIn(m.minSideControlOffset, m.sideControlOffset)
+    val leftColumnWidth = maxWidth - m.modeSelectorStart - m.edge - m.spineClearance
+
+    CameraSoundSpine(
+        state = state.attentionSound,
+        selectionEnabled = !c.locked,
+        onAction = c.onAction,
+        modifier = Modifier.align(Alignment.BottomEnd)
+            .padding(end = m.edge, bottom = m.captureBottom, top = m.spineTop)
+            .height((maxHeight - m.spineTop - m.captureBottom).coerceAtLeast(0.dp)),
+        wheelGap = m.spineWheelGap,
+        hapticsEnabled = state.hapticsEnabled
+    )
+    FixedSoundStrip(
+        state = state.attentionSound,
+        enabled = c.playbackEnabled,
+        onAction = c.onAction,
+        modifier = Modifier.align(Alignment.BottomEnd)
+            .padding(end = m.edge + m.spineClearance, bottom = m.stripBottom)
+            .width(leftColumnWidth.coerceIn(96.dp, 280.dp))
+    )
+    SettingsControl(
+        true, c.onOpenSettings,
+        Modifier.align(Alignment.BottomStart).padding(start = m.edge, bottom = m.secondaryRowBottom)
+    )
+    CameraModeSelector(
+        state.captureMode, !c.locked, { c.onAction(CameraAction.SetCaptureMode(it)) },
+        Modifier.align(Alignment.BottomStart)
+            .padding(start = m.modeSelectorStart, bottom = m.secondaryRowBottom)
+            .width(leftColumnWidth.coerceAtLeast(96.dp))
+    )
+    Box(
+        Modifier.align(Alignment.BottomStart).padding(start = m.edge, bottom = m.sideControlBottom).size(48.dp)
+            .testTag(LATEST_MEDIA_TAG),
+        contentAlignment = Alignment.Center
+    ) { c.latestMediaContent() }
+    Box(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = m.sideControlBottom).offset(x = -sideOffset),
+        contentAlignment = Alignment.Center
+    ) { FlashSlot(state, c.onAction) }
+    FixedCaptureSlot(
+        state, c.canCapturePhoto, c.onAction, c.requestPermission,
+        Modifier.align(Alignment.BottomCenter).padding(bottom = m.captureBottom)
+    )
+    Box(
+        Modifier.align(Alignment.BottomCenter).padding(bottom = m.sideControlBottom).offset(x = sideOffset),
+        contentAlignment = Alignment.Center
+    ) { LensControl(c.ready.lens, !c.locked && c.ready.canSwitchLens, c.onAction) }
+}
+
+/**
+ * Which side of the landscape window holds the action rail. Layout-direction relative:
+ * [End] is the right side in LTR. This is the single seam for future handedness support;
+ * a DataStore preference can later map onto it without touching camera or domain behaviour.
+ */
+internal enum class CameraControlSide { Start, End }
+
+/** Accepted landscape composition (handoff section 12). */
+internal object LandscapeOverlayMetrics {
+    val railWidth = 96.dp
+    /** Primary gap between every control on the rail. */
+    val railGap = 8.dp
+    val edge = 8.dp
+    /** Capture envelope: fits the 80 dp shutter, 72 dp record button and the 96 dp Pause/Stop pill. */
+    val captureSlot = DpSize(96.dp, 96.dp)
+    val utilityRowHeight = 64.dp
+    /**
+     * Height needed for two stacked mode buttons above flash, capture slot and lens with 8 dp
+     * gaps and edges: 8 + (48 + 8 + 48) + 8 + (48 + 8 + 96 + 8 + 48) + 8. Shorter windows use
+     * the single mode toggle so nothing overlaps and the rail keeps one centreline.
+     */
+    val fullRailMinHeight = 336.dp
+    val stripMinWidth = 160.dp
+    val stripMaxWidth = 240.dp
+}
+
+@Composable
+private fun BoxWithConstraintsScope.LandscapeCameraOverlay(c: CameraOverlayControls, side: CameraControlSide) {
+    val m = LandscapeOverlayMetrics
+    val state = c.uiState
+    val railAtEnd = side == CameraControlSide.End
+    val compactModes = maxHeight < m.fullRailMinHeight
+
+    Column(
+        modifier = Modifier.align(if (railAtEnd) Alignment.TopEnd else Alignment.TopStart)
+            .width(m.railWidth)
+            .fillMaxHeight()
+            .padding(vertical = m.edge)
+            .testTag(LANDSCAPE_ACTION_RAIL_TAG),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        CameraModeRail(
+            state.captureMode, !c.locked, { c.onAction(CameraAction.SetCaptureMode(it)) },
+            compact = compactModes
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(m.railGap)
+        ) {
+            FlashSlot(state, c.onAction)
+            FixedCaptureSlot(
+                state, c.canCapturePhoto, c.onAction, c.requestPermission,
+                size = m.captureSlot,
+                recordingArrangement = RecordingControlsArrangement.Stacked
+            )
+            LensControl(c.ready.lens, !c.locked && c.ready.canSwitchLens, c.onAction)
+        }
+    }
+
+    SettingsControl(
+        true, c.onOpenSettings,
+        Modifier.align(if (railAtEnd) Alignment.TopStart else Alignment.TopEnd).padding(m.edge)
+    )
+
+    // Utility cluster: thumbnail + selected sound/play sit together at the edge opposite the
+    // rail; the horizontal sound tray fills the space up to the rail.
+    val utilityWidth = (maxWidth - m.railWidth - m.edge).coerceAtLeast(0.dp)
+    val stripWidth = (utilityWidth * 0.3f).coerceIn(m.stripMinWidth, m.stripMaxWidth)
+    Row(
+        modifier = Modifier.align(if (railAtEnd) Alignment.BottomStart else Alignment.BottomEnd)
+            .padding(bottom = m.edge)
+            .padding(start = if (railAtEnd) m.edge else m.railWidth, end = if (railAtEnd) m.railWidth else m.edge)
+            .width(utilityWidth)
+            .height(m.utilityRowHeight),
+        horizontalArrangement = Arrangement.spacedBy(m.railGap),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val thumbnail: @Composable () -> Unit = {
+            Box(Modifier.size(48.dp).testTag(LATEST_MEDIA_TAG), contentAlignment = Alignment.Center) {
+                c.latestMediaContent()
+            }
+        }
+        val strip: @Composable () -> Unit = {
+            FixedSoundStrip(state.attentionSound, c.playbackEnabled, c.onAction, Modifier.width(stripWidth))
+        }
+        val tray: @Composable RowScope.() -> Unit = {
+            CameraSoundTray(
+                state = state.attentionSound,
+                selectionEnabled = !c.locked,
+                onAction = c.onAction,
+                modifier = Modifier.weight(1f),
+                hapticsEnabled = state.hapticsEnabled,
+                listLeading = railAtEnd
+            )
+        }
+        if (railAtEnd) {
+            thumbnail(); strip(); tray()
+        } else {
+            tray(); strip(); thumbnail()
+        }
+    }
+}
+
+@Composable
+private fun FixedCaptureSlot(
+    state: CameraUiState,
+    canCapturePhoto: Boolean,
+    onAction: (CameraAction) -> Unit,
+    requestPermission: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: DpSize = DpSize(96.dp, 80.dp),
+    recordingArrangement: RecordingControlsArrangement = RecordingControlsArrangement.SideBySide
+) {
+    // One envelope for every photo/video/recording state so neighbouring controls never move.
+    Box(modifier.size(size).testTag(CAPTURE_SLOT_TAG), contentAlignment = Alignment.Center) {
         if (state.captureMode == CaptureMode.PHOTO) PhotoShutterButton(
             state.photoCapture != PhotoCaptureState.Capturing, state.photoShutterPressed,
             canCapturePhoto, onAction, requestPermission
-        ) else CameraVideoControls(state, onAction)
+        ) else CameraVideoControls(state, onAction, arrangement = recordingArrangement)
     }
 }
 

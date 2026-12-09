@@ -22,6 +22,13 @@ import com.civdevops.petcam.core.model.camera.RecordingState
 import com.civdevops.petcam.core.model.camera.VideoQuality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -402,7 +409,7 @@ class CameraPreviewScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Video").performClick()
+        composeRule.onNodeWithTag(VIDEO_MODE_TEST_TAG).performClick()
 
         assertEquals(
             listOf(CameraAction.SetCaptureMode(CaptureMode.VIDEO)),
@@ -579,50 +586,43 @@ class CameraPreviewScreenTest {
     }
 
     @Test
-    fun expandedLayoutUsesSingleCameraSurface() {
-        composeRule.setContent {
-            PetCamTheme {
-                CameraPreviewScreenContent(
-                    previewStatus = CameraPreviewStatus.READY,
-                    uiState = readyState(),
-                    layoutMode = CameraLayoutMode.EXPANDED,
-                    canCapturePhoto = true,
-                    onAction = {},
-                    onRequestCameraPermission = {},
-                    onRequestCapturePermission = {},
-                    onRetry = {},
-                    previewContent = {},
-                    onOpenSettings = {}
-                )
-            }
-        }
-
-        composeRule
-            .onNodeWithTag(CAMERA_SURFACE_TAG)
-            .assertIsDisplayed()
+    fun expandedWindowKeepsOneFullWindowCameraSurface() {
+        assertSingleFullWindowSurface(width = 1280.dp, height = 800.dp)
     }
 
     @Test
-    fun compactLayoutDoesNotShowAttentionSoundSupportingPane() {
+    fun compactWindowKeepsOneFullWindowCameraSurface() {
+        assertSingleFullWindowSurface(width = 360.dp, height = 640.dp)
+    }
+
+    /** Camera is single-pane by design: no supporting pane may take width from the preview. */
+    private fun assertSingleFullWindowSurface(width: Dp, height: Dp) {
         composeRule.setContent {
             PetCamTheme {
-                CameraPreviewScreenContent(
-                    previewStatus = CameraPreviewStatus.READY,
-                    uiState = readyState(),
-                    layoutMode = CameraLayoutMode.COMPACT,
-                    canCapturePhoto = true,
-                    onAction = {},
-                    onRequestCameraPermission = {},
-                    onRequestCapturePermission = {},
-                    onRetry = {},
-                    previewContent = {},
-                    onOpenSettings = {}
-                )
+                Box(Modifier.requiredSize(width, height).testTag(WINDOW_TAG)) {
+                    CameraPreviewScreenContent(
+                        previewStatus = CameraPreviewStatus.READY,
+                        uiState = readyState(),
+                        canCapturePhoto = true,
+                        onAction = {},
+                        onRequestCameraPermission = {},
+                        onRequestCapturePermission = {},
+                        onRetry = {},
+                        previewContent = {},
+                        onOpenSettings = {}
+                    )
+                }
             }
         }
 
-        composeRule
-            .onNodeWithTag(ATTENTION_SOUND_SUPPORTING_PANE_TEST_TAG)
-            .assertDoesNotExist()
+        val window = composeRule.onNodeWithTag(WINDOW_TAG).fetchSemanticsNode().boundsInRoot
+        val surface = composeRule.onNodeWithTag(CAMERA_SURFACE_TAG).fetchSemanticsNode().boundsInRoot
+        composeRule.onAllNodesWithTag(CAMERA_SURFACE_TAG).assertCountEquals(1)
+        composeRule.onAllNodesWithTag(CAPTURE_SLOT_TAG).assertCountEquals(1)
+        assertEquals(window, surface)
+    }
+
+    private companion object {
+        const val WINDOW_TAG = "test_window"
     }
 }
