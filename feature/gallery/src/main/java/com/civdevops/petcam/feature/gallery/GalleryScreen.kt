@@ -46,6 +46,7 @@ import coil3.compose.AsyncImage
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.ui.formatMediaDuration
 import java.text.DateFormat
 import java.util.Date
 
@@ -154,7 +155,7 @@ private fun MediaTile(item: MediaItem, onClick: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.PlayArrow, null, tint = badge.content, modifier = Modifier.size(14.dp))
                 Text(
-                    formatDuration(item.durationMillis),
+                    formatMediaDuration(item.durationMillis),
                     color = badge.content,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -195,19 +196,6 @@ internal fun mediaDescription(item: MediaItem): String {
     }
     return when (item) {
         is MediaItem.Photo -> stringResource(R.string.gallery_photo_description, date)
-        is MediaItem.Video -> stringResource(R.string.gallery_video_description, formatDuration(item.durationMillis), date)
-    }
-}
-
-/** `m:ss`, or `h:mm:ss` for an hour or longer. */
-fun formatDuration(durationMillis: Long): String {
-    val total = durationMillis.coerceAtLeast(0) / 1_000
-    val hours = total / 3_600
-    val minutes = (total % 3_600) / 60
-    val seconds = total % 60
-    return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
-    } else {
-        "%d:%02d".format(minutes, seconds)
+        is MediaItem.Video -> stringResource(R.string.gallery_video_description, formatMediaDuration(item.durationMillis), date)
     }
 }

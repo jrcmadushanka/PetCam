@@ -69,13 +69,4 @@ class GalleryViewModelTest {
 
         assertEquals(GalleryUiState.Content(listOf(photo)), vm.uiState.value)
     }
-
-    @Test
-    fun durationFormatting() {
-        assertEquals("0:00", formatDuration(0))
-        assertEquals("0:05", formatDuration(5_400))
-        assertEquals("12:03", formatDuration(723_000))
-        assertEquals("1:00:01", formatDuration(3_601_000))
-        assertEquals("0:00", formatDuration(-10))
-    }
 }

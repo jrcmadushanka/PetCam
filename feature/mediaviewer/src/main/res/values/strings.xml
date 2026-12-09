@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="viewer_back">Back to gallery</string>
+    <string name="viewer_share">Share</string>
+    <string name="viewer_delete">Delete</string>
+    <string name="viewer_photo">Photo. Pinch or double-tap to zoom.</string>
+    <string name="viewer_play">Play video</string>
+    <string name="viewer_pause">Pause video</string>
+    <string name="viewer_seek">Video position</string>
+    <string name="viewer_delete_photo_title">Delete this photo?</string>
+    <string name="viewer_delete_video_title">Delete this video?</string>
+    <string name="viewer_delete_body">It will be removed from your device. This can\'t be undone.</string>
+    <string name="viewer_delete_confirm">Delete</string>
+    <string name="viewer_delete_cancel">Cancel</string>
+    <string name="viewer_delete_not_permitted">Pet Cam can only delete photos and videos it saved.</string>
+    <string name="viewer_delete_failed">Couldn\'t delete. Try again.</string>
+    <string name="viewer_missing">This photo or video is no longer available.</string>
+    <string name="viewer_missing_back">Back to gallery</string>
+    <string name="viewer_video_error">Can\'t play this video</string>
+    <string name="viewer_video_retry">Try again</string>
+</resources>

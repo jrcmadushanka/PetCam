@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":data:media"))
     implementation(project(":feature:camera"))
     implementation(project(":feature:gallery"))
+    implementation(project(":feature:mediaviewer"))
     implementation(project(":core:common"))
     implementation(project(":domain"))
     implementation(project(":data:audio"))
