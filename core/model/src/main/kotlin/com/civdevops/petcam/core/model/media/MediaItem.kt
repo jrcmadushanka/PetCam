@@ -10,9 +10,13 @@ sealed interface MediaItem {
 
     val type: MediaType
 
+    /** Most specific MIME type known for the item, used for sharing and viewing. */
+    val mimeType: String
+
     data class Photo(
         override val id: MediaId,
         override val createdAtEpochMillis: Long,
+        override val mimeType: String = "image/jpeg",
     ) : MediaItem {
 
         override val type: MediaType = MediaType.PHOTO
@@ -28,6 +32,7 @@ sealed interface MediaItem {
         override val id: MediaId,
         override val createdAtEpochMillis: Long,
         val durationMillis: Long,
+        override val mimeType: String = "video/mp4",
     ) : MediaItem {
 
         override val type: MediaType = MediaType.VIDEO

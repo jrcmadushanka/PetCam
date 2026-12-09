@@ -43,6 +43,7 @@ import com.civdevops.petcam.feature.camera.CameraRoute
 fun CameraPreviewHost(
     cameraXSession: CameraXSession,
     onOpenSettings: () -> Unit,
+    latestMediaContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -289,6 +290,7 @@ fun CameraPreviewHost(
 
     CameraRoute(
         onOpenSettings = onOpenSettings,
+        latestMediaContent = latestMediaContent,
         previewStatus = previewStatus,
         capabilities = capabilities,
         onRequestCameraPermission = {

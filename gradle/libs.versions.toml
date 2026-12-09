@@ -20,6 +20,7 @@ lifecycle = "2.11.0"
 androidxTestCore = "1.7.0"
 androidxTestRunner = "1.7.0"
 camerax = "1.6.2"
+coil = "3.6.3"
 ui = "1.12.1"
 
 [libraries]
@@ -75,6 +76,9 @@ androidx-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
 androidx-compose-animation-core = { module = "androidx.compose.animation:animation-core" }
 androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 androidx-compose-animation = { module = "androidx.compose.animation:animation" }
+
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-video = { module = "io.coil-kt.coil3:coil-video", version.ref = "coil" }
 
 [plugins]
 

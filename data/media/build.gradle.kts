@@ -9,6 +9,8 @@ android {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:common"))
+    implementation(project(":domain"))
     implementation(libs.kotlinx.coroutines.core)
 
     androidTestImplementation(libs.androidx.test.core)

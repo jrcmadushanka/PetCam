@@ -33,6 +33,8 @@ dependencies {
     implementation(project(":data:camera"))
     implementation(project(":data:media"))
     implementation(project(":feature:camera"))
+    implementation(project(":feature:gallery"))
+    implementation(project(":core:common"))
     implementation(project(":domain"))
     implementation(project(":data:audio"))
 
@@ -48,6 +50,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.video)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
