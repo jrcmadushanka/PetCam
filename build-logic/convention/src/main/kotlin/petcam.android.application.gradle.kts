@@ -8,7 +8,8 @@ android {
     }
 
     defaultConfig {
-        minSdk = 23
+        // 24: required by Navigation 3 (Android 7.0+).
+        minSdk = 24
     }
 
     compileOptions {

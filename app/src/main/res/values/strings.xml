@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">PetCam</string>
+    <string name="viewer_placeholder">Choose a photo or video to view it here.</string>
 </resources>
