@@ -3,6 +3,7 @@ plugins {
     id("petcam.android.compose")
     id("petcam.hilt")
     id("petcam.kotlin.serialization")
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -19,8 +20,9 @@ android {
 
     buildTypes {
         release {
+            // R8 code + resource shrinking for release (handoff app-size policy).
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
@@ -53,6 +55,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":benchmark"))
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
     implementation(libs.navigation3.runtime)

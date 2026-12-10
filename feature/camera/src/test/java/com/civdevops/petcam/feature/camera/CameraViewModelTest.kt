@@ -864,6 +864,44 @@ class CameraViewModelTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `leaving the camera while recording stops and finalizes the video`() = runTest {
+        val repository = FakeCameraRepository()
+        val viewModel = createViewModel(
+            cameraRepository = repository,
+            settings = sampleSettings(defaultMode = CaptureMode.VIDEO, recordAudio = false),
+        )
+        backgroundScope.launch { viewModel.uiState.collect() }
+        viewModel.onCapabilitiesChanged(testCapabilities())
+        advanceUntilIdle()
+        viewModel.onAction(CameraAction.StartVideoRecording)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.recordingInProgress)
+
+        viewModel.onAction(CameraAction.CameraInactive)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.stopCount)
+        assertEquals(false, viewModel.uiState.value.recordingInProgress)
+        assertTrue(viewModel.uiState.value.videoCapture is VideoCaptureState.Saved)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `leaving the camera while idle does not touch recording`() = runTest {
+        val repository = FakeCameraRepository()
+        val viewModel = createViewModel(cameraRepository = repository)
+        backgroundScope.launch { viewModel.uiState.collect() }
+        viewModel.onCapabilitiesChanged(testCapabilities())
+        advanceUntilIdle()
+
+        viewModel.onAction(CameraAction.CameraInactive)
+        advanceUntilIdle()
+
+        assertEquals(0, repository.stopCount)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `camera lifecycle exit stops attention sound`() = runTest {
         val repository = FakeCameraRepository()
         val attentionPlayer = FakeAttentionSoundPlayer()

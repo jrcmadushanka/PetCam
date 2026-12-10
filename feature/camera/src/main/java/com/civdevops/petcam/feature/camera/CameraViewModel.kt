@@ -288,6 +288,10 @@ class CameraViewModel @Inject constructor(
 
         attentionPauseOrigin = null
         stopAttentionSound()
+
+        // No foreground service: leaving the camera stops and finalizes an active recording
+        // instead of letting CameraX lose its source mid-file (handoff lifecycle policy).
+        if (uiState.value.recordingInProgress) stopVideo()
     }
 
     private fun setCaptureMode(mode: CaptureMode) {
