@@ -1,6 +1,7 @@
 package com.civdevops.petcam.feature.mediaviewer
 
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.share.QuickShareTarget
 
 sealed interface MediaViewerUiState {
     data object Loading : MediaViewerUiState
@@ -16,6 +17,9 @@ sealed interface MediaViewerUiState {
         val confirmDeleteVisible: Boolean = false,
         val deleting: Boolean = false,
         val deleteError: DeleteError? = null,
+        /** Installed quick-share apps that accept this item's MIME type, preferred first. */
+        val quickShareTargets: List<QuickShareTarget> = emptyList(),
+        val shareFailed: Boolean = false,
     ) : MediaViewerUiState
 }
 
@@ -31,4 +35,8 @@ sealed interface MediaViewerAction {
     data object ConfirmDelete : MediaViewerAction
     data object DismissDelete : MediaViewerAction
     data object DeleteErrorShown : MediaViewerAction
+
+    /** Share via [target], or the Android Sharesheet when null. */
+    data class Share(val target: QuickShareTarget?) : MediaViewerAction
+    data object ShareErrorShown : MediaViewerAction
 }

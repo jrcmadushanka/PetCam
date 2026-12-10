@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -26,7 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,20 +42,21 @@ import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButton
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.designsystem.theme.CameraPreviewBackground
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.share.QuickShareTarget
 
 const val VIEWER_PHOTO_TAG = "viewer_photo"
 const val VIEWER_VIDEO_TAG = "viewer_video"
 const val VIEWER_MISSING_TAG = "viewer_missing"
 
 /**
- * Stateless viewer. [onShare] is null until sharing is available, which hides the action.
- * [videoContent] is injectable so UI tests need no real decoder.
+ * Stateless viewer. Share opens the Android Sharesheet, or a small menu when installed
+ * quick-share apps can take this file. [videoContent] is injectable so UI tests need no
+ * real decoder.
  */
 @Composable
 fun MediaViewerScreen(
     uiState: MediaViewerUiState,
     onBack: () -> Unit,
-    onShare: ((MediaItem) -> Unit)?,
     onAction: (MediaViewerAction) -> Unit,
     modifier: Modifier = Modifier,
     videoContent: @Composable (MediaItem.Video) -> Unit = { VideoPlayer(it.id.rawValue) },
@@ -89,6 +95,13 @@ fun MediaViewerScreen(
                         onAction(MediaViewerAction.DeleteErrorShown)
                     }
                 }
+                val shareError = if (uiState.shareFailed) stringResource(R.string.viewer_share_failed) else null
+                LaunchedEffect(shareError) {
+                    if (shareError != null) {
+                        snackbar.showSnackbar(shareError)
+                        onAction(MediaViewerAction.ShareErrorShown)
+                    }
+                }
             }
         }
 
@@ -104,14 +117,7 @@ fun MediaViewerScreen(
             Box(Modifier.weight(1f))
             val ready = uiState as? MediaViewerUiState.Ready
             if (ready != null) {
-                if (onShare != null) {
-                    CameraIconButton(
-                        Icons.Rounded.Share,
-                        stringResource(R.string.viewer_share),
-                        { onShare(ready.item) },
-                        enabled = !ready.deleting,
-                    )
-                }
+                ShareButton(ready.quickShareTargets, enabled = !ready.deleting, onAction = onAction)
                 CameraIconButton(
                     Icons.Rounded.Delete,
                     stringResource(R.string.viewer_delete),
@@ -123,6 +129,54 @@ fun MediaViewerScreen(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
     }
 }
+
+@Composable
+private fun ShareButton(
+    targets: List<QuickShareTarget>,
+    enabled: Boolean,
+    onAction: (MediaViewerAction) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        CameraIconButton(
+            Icons.Rounded.Share,
+            stringResource(R.string.viewer_share),
+            {
+                // No quick targets: the Sharesheet is the only (and guaranteed) path.
+                if (targets.isEmpty()) onAction(MediaViewerAction.Share(null)) else menuOpen = true
+            },
+            enabled = enabled,
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            targets.forEach { target ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.viewer_share_to, quickShareTargetLabel(target))) },
+                    onClick = {
+                        menuOpen = false
+                        onAction(MediaViewerAction.Share(target))
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.viewer_share_more)) },
+                onClick = {
+                    menuOpen = false
+                    onAction(MediaViewerAction.Share(null))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun quickShareTargetLabel(target: QuickShareTarget): String = stringResource(
+    when (target) {
+        QuickShareTarget.TIKTOK -> R.string.share_target_tiktok
+        QuickShareTarget.CAPCUT -> R.string.share_target_capcut
+        QuickShareTarget.INSTAGRAM -> R.string.share_target_instagram
+        QuickShareTarget.WHATSAPP -> R.string.share_target_whatsapp
+    },
+)
 
 @Composable
 private fun DeleteDialog(item: MediaItem, onAction: (MediaViewerAction) -> Unit) {

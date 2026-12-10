@@ -48,6 +48,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
@@ -71,11 +72,15 @@ internal fun VideoPlayer(uri: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var savedPosition by rememberSaveable(uri) { mutableLongStateOf(0L) }
     var savedPlayWhenReady by rememberSaveable(uri) { mutableStateOf(true) }
+    // Set after a decoding failure: the player is rebuilt preferring software decoders.
+    var preferSoftwareDecoders by rememberSaveable(uri) { mutableStateOf(false) }
 
-    val player = remember(uri) {
-        // Decoder fallback: if the preferred (often hardware) decoder fails to initialise,
-        // try the next one, e.g. the platform software decoder.
-        val renderers = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+    val player = remember(uri, preferSoftwareDecoders) {
+        // Decoder fallback covers decoders that fail to initialise; preferring software
+        // decoders covers hardware decoders that fail mid-stream.
+        val renderers = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+            .apply { if (preferSoftwareDecoders) setMediaCodecSelector(softwareFirstCodecSelector()) }
         ExoPlayer.Builder(context, renderers).build().apply {
             setMediaItem(MediaItem.fromUri(uri))
             seekTo(savedPosition)
@@ -100,7 +105,13 @@ internal fun VideoPlayer(uri: String, modifier: Modifier = Modifier) {
             override fun onPlayerError(error: PlaybackException) {
                 // Raw codec details stay in logs; the user gets a recoverable message.
                 Log.w(TAG, "Video playback failed: ${error.errorCodeName}", error)
-                failed = true
+                if (!preferSoftwareDecoders && error.isDecoderFailure()) {
+                    // One automatic retry with software decoders, from the same position.
+                    savedPosition = player.currentPosition
+                    preferSoftwareDecoders = true
+                } else {
+                    failed = true
+                }
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -164,6 +175,16 @@ internal fun VideoPlayer(uri: String, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+private fun PlaybackException.isDecoderFailure(): Boolean = errorCode in
+    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+
+/** Default decoder list, reordered so software-only decoders are tried first. */
+@OptIn(UnstableApi::class)
+private fun softwareFirstCodecSelector(): MediaCodecSelector = MediaCodecSelector { mimeType, secure, tunneling ->
+    MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, secure, tunneling)
+        .sortedBy { if (it.softwareOnly) 0 else 1 }
 }
 
 @Composable

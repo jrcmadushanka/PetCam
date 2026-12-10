@@ -38,7 +38,9 @@ import com.civdevops.petcam.domain.usecase.camera.ResumeVideoRecordingUseCase
 import com.civdevops.petcam.domain.usecase.camera.SetTorchEnabledUseCase
 import com.civdevops.petcam.domain.usecase.camera.StartVideoRecordingUseCase
 import com.civdevops.petcam.domain.usecase.camera.StopVideoRecordingUseCase
+import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.domain.usecase.settings.ObserveSettingsUseCase
+import com.civdevops.petcam.domain.usecase.share.ShareAfterCaptureUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -75,6 +77,7 @@ class CameraViewModel @Inject constructor(
     private val observeAttentionSoundPlaybackStateUseCase: ObserveAttentionSoundPlaybackStateUseCase,
     private val pauseAttentionSoundUseCase: PauseAttentionSoundUseCase,
     private val resumeAttentionSoundUseCase: ResumeAttentionSoundUseCase,
+    private val shareAfterCaptureUseCase: ShareAfterCaptureUseCase,
 ) : ViewModel() {
 
     private val appSettings = observeSettingsUseCase()
@@ -418,7 +421,10 @@ class CameraViewModel @Inject constructor(
     private suspend fun performPhotoCapture() {
         photoCaptureState.value = try {
             when (val result = capturePhotoUseCase()) {
-                is PhotoCaptureResult.Saved -> PhotoCaptureState.Saved(result.mediaId)
+                is PhotoCaptureResult.Saved -> {
+                    shareAfterSave(result.mediaId)
+                    PhotoCaptureState.Saved(result.mediaId)
+                }
                 is PhotoCaptureResult.Failed -> PhotoCaptureState.Failed(result.failure)
             }
         } catch (cancellation: CancellationException) {
@@ -557,6 +563,7 @@ class CameraViewModel @Inject constructor(
                         captureState = VideoCaptureState.Saved(result.mediaId),
                         commandFailure = null
                     )
+                    shareAfterSave(result.mediaId)
                 }
 
                 is VideoRecordingResult.Failed -> {
@@ -565,6 +572,22 @@ class CameraViewModel @Inject constructor(
                         commandFailure = null
                     )
                 }
+            }
+        }
+    }
+
+    /**
+     * "Auto-open share after save": runs only for a confirmed, finalized save and never blocks
+     * the camera. A share failure is non-fatal; the media is already safely stored.
+     */
+    private fun shareAfterSave(mediaId: MediaId) {
+        viewModelScope.launch {
+            try {
+                shareAfterCaptureUseCase(mediaId)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                // Sharing is optional after capture; capture state stays truthful.
             }
         }
     }

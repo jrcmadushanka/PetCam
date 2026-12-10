@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.civdevops.petcam.core.designsystem.theme.PetCamTheme
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.share.QuickShareTarget
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +28,6 @@ class MediaViewerScreenTest {
 
     private fun show(
         state: MediaViewerUiState,
-        onShare: ((MediaItem) -> Unit)? = {},
         onAction: (MediaViewerAction) -> Unit = {},
         onBack: () -> Unit = {},
     ) {
@@ -36,7 +36,6 @@ class MediaViewerScreenTest {
                 MediaViewerScreen(
                     uiState = state,
                     onBack = onBack,
-                    onShare = onShare,
                     onAction = onAction,
                     videoContent = { Box(Modifier.testTag("fake_video")) },
                 )
@@ -47,17 +46,34 @@ class MediaViewerScreenTest {
     private fun string(id: Int) = context.getString(id)
 
     @Test
-    fun photoShowsZoomableImageWithShareAndDelete() {
-        val shared = mutableListOf<MediaItem>()
+    fun photoShowsZoomableImageAndShareOpensSharesheetWithoutQuickTargets() {
         val actions = mutableListOf<MediaViewerAction>()
-        show(MediaViewerUiState.Ready(photo), onShare = { shared += it }, onAction = { actions += it })
+        show(MediaViewerUiState.Ready(photo), onAction = { actions += it })
 
         rule.onNodeWithTag(VIEWER_PHOTO_TAG).assertIsDisplayed()
         rule.onNodeWithContentDescription(string(R.string.viewer_share)).performClick()
         rule.onNodeWithContentDescription(string(R.string.viewer_delete)).performClick()
 
-        assertEquals(listOf<MediaItem>(photo), shared)
-        assertEquals(listOf<MediaViewerAction>(MediaViewerAction.Delete), actions)
+        assertEquals(listOf(MediaViewerAction.Share(null), MediaViewerAction.Delete), actions)
+    }
+
+    @Test
+    fun quickTargetsAppearInShareMenuWithSharesheetFallback() {
+        val actions = mutableListOf<MediaViewerAction>()
+        show(
+            MediaViewerUiState.Ready(photo, quickShareTargets = listOf(QuickShareTarget.INSTAGRAM)),
+            onAction = { actions += it },
+        )
+
+        rule.onNodeWithContentDescription(string(R.string.viewer_share)).performClick()
+        rule.onNodeWithText(context.getString(R.string.viewer_share_to, "Instagram")).performClick()
+        rule.onNodeWithContentDescription(string(R.string.viewer_share)).performClick()
+        rule.onNodeWithText(string(R.string.viewer_share_more)).performClick()
+
+        assertEquals(
+            listOf(MediaViewerAction.Share(QuickShareTarget.INSTAGRAM), MediaViewerAction.Share(null)),
+            actions,
+        )
     }
 
     @Test
@@ -69,10 +85,12 @@ class MediaViewerScreenTest {
     }
 
     @Test
-    fun shareIsHiddenWhenUnavailable() {
-        show(MediaViewerUiState.Ready(photo), onShare = null)
+    fun shareFailureShowsMessageOnce() {
+        val actions = mutableListOf<MediaViewerAction>()
+        show(MediaViewerUiState.Ready(photo, shareFailed = true), onAction = { actions += it })
 
-        rule.onNodeWithContentDescription(string(R.string.viewer_share)).assertDoesNotExist()
+        rule.onNodeWithText(string(R.string.viewer_share_failed)).assertIsDisplayed()
+        rule.waitUntil(10_000) { MediaViewerAction.ShareErrorShown in actions }
     }
 
     @Test

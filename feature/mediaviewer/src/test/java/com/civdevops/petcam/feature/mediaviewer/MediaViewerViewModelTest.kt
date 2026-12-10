@@ -4,6 +4,13 @@ import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
 import com.civdevops.petcam.core.testing.FakeMediaRepository
 import com.civdevops.petcam.core.testing.FakeSettingsRepository
+import com.civdevops.petcam.core.testing.FakeShareRepository
+import com.civdevops.petcam.core.model.share.QuickShareTarget
+import com.civdevops.petcam.domain.share.ShareFailure
+import com.civdevops.petcam.domain.share.ShareLaunchResult
+import com.civdevops.petcam.domain.usecase.share.GetQuickShareTargetsUseCase
+import com.civdevops.petcam.domain.usecase.share.ResolveQuickShareTargetUseCase
+import com.civdevops.petcam.domain.usecase.share.ShareMediaUseCase
 import com.civdevops.petcam.core.testing.MainDispatcherRule
 import com.civdevops.petcam.core.testing.TestSettings
 import com.civdevops.petcam.domain.media.MediaDeleteResult
@@ -31,6 +38,7 @@ class MediaViewerViewModelTest {
         media: FakeMediaRepository,
         confirmDelete: Boolean = true,
         id: MediaId = photo.id,
+        share: FakeShareRepository = FakeShareRepository(),
     ): MediaViewerViewModel {
         val settings = FakeSettingsRepository(
             TestSettings.default.copy(experience = TestSettings.default.experience.copy(confirmDelete = confirmDelete)),
@@ -40,6 +48,8 @@ class MediaViewerViewModelTest {
             ObserveGalleryMediaUseCase(settings, media),
             ObserveSettingsUseCase(settings),
             media,
+            ShareMediaUseCase(media, share, ResolveQuickShareTargetUseCase(share)),
+            GetQuickShareTargetsUseCase(settings, share),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
@@ -122,5 +132,52 @@ class MediaViewerViewModelTest {
         vm.onAction(MediaViewerAction.Delete)
 
         assertEquals(MediaViewerUiState.Ready(photo, deleteError = DeleteError.Failed), vm.uiState.value)
+    }
+
+    @Test
+    fun quickTargetsMatchTheItemMimeType() = runTest {
+        val share = FakeShareRepository(availableByMime = mapOf("image/jpeg" to setOf(QuickShareTarget.INSTAGRAM)))
+        val vm = viewModel(FakeMediaRepository(appMedia = listOf(photo)), share = share)
+
+        assertEquals(MediaViewerUiState.Ready(photo, quickShareTargets = listOf(QuickShareTarget.INSTAGRAM)), vm.uiState.value)
+    }
+
+    @Test
+    fun shareWithoutTargetOpensSharesheet() = runTest {
+        val share = FakeShareRepository()
+        val vm = viewModel(FakeMediaRepository(appMedia = listOf(photo)), share = share)
+
+        vm.onAction(MediaViewerAction.Share(null))
+
+        assertEquals(listOf<Pair<MediaItem, QuickShareTarget?>>(photo to null), share.launches)
+        assertEquals(MediaViewerUiState.Ready(photo), vm.uiState.value)
+    }
+
+    @Test
+    fun failedQuickTargetFallsBackToSharesheet() = runTest {
+        val share = FakeShareRepository(
+            availableByMime = mapOf("image/jpeg" to setOf(QuickShareTarget.WHATSAPP)),
+            failingTargets = setOf(QuickShareTarget.WHATSAPP),
+        )
+        val vm = viewModel(FakeMediaRepository(appMedia = listOf(photo)), share = share)
+
+        vm.onAction(MediaViewerAction.Share(QuickShareTarget.WHATSAPP))
+
+        assertEquals(
+            listOf<Pair<MediaItem, QuickShareTarget?>>(photo to QuickShareTarget.WHATSAPP, photo to null),
+            share.launches,
+        )
+    }
+
+    @Test
+    fun shareFailureIsReportedAndCleared() = runTest {
+        val share = FakeShareRepository(sharesheetResult = ShareLaunchResult.Failed(ShareFailure.NO_SHARE_TARGET))
+        val vm = viewModel(FakeMediaRepository(appMedia = listOf(photo)), share = share)
+
+        vm.onAction(MediaViewerAction.Share(null))
+        assertEquals(MediaViewerUiState.Ready(photo, shareFailed = true), vm.uiState.value)
+
+        vm.onAction(MediaViewerAction.ShareErrorShown)
+        assertEquals(MediaViewerUiState.Ready(photo), vm.uiState.value)
     }
 }

@@ -8,13 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.civdevops.petcam.core.model.MediaId
-import com.civdevops.petcam.core.model.media.MediaItem
 
 @Composable
 fun MediaViewerRoute(
     mediaId: MediaId,
     onBack: () -> Unit,
-    onShare: ((MediaItem) -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: MediaViewerViewModel = hiltViewModel<MediaViewerViewModel, MediaViewerViewModel.Factory>(
         key = mediaId.rawValue,
@@ -30,7 +28,6 @@ fun MediaViewerRoute(
     MediaViewerScreen(
         uiState = uiState,
         onBack = onBack,
-        onShare = onShare,
         onAction = viewModel::onAction,
         modifier = modifier,
     )

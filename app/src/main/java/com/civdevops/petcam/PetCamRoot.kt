@@ -92,7 +92,6 @@ fun PetCamRoot(cameraXSession: CameraXSession) {
                 MediaViewerRoute(
                     mediaId = MediaId(key.mediaId),
                     onBack = navigator::back,
-                    onShare = null, // Sharesheet arrives in Phase 11.
                 )
             }
             entry<SettingsKey> { SettingsRoute() }

@@ -18,4 +18,11 @@
     <string name="viewer_missing_back">Back to gallery</string>
     <string name="viewer_video_error">Can\'t play this video</string>
     <string name="viewer_video_retry">Try again</string>
+    <string name="viewer_share_to">Share to %1$s</string>
+    <string name="viewer_share_more">More apps…</string>
+    <string name="viewer_share_failed">Couldn\'t open sharing. Try again.</string>
+    <string name="share_target_tiktok">TikTok</string>
+    <string name="share_target_capcut">CapCut</string>
+    <string name="share_target_instagram">Instagram</string>
+    <string name="share_target_whatsapp">WhatsApp</string>
 </resources>

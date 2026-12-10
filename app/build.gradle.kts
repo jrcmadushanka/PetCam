@@ -39,6 +39,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":domain"))
     implementation(project(":data:audio"))
+    implementation(project(":data:share"))
 
     implementation(libs.androidx.camera.viewfinder.compose)
     implementation(libs.androidx.camera.compose)

@@ -72,6 +72,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.civdevops.petcam.core.model.share.QuickShareTarget
+import com.civdevops.petcam.core.testing.FakeMediaRepository as CoreFakeMediaRepository
+import com.civdevops.petcam.core.testing.FakeShareRepository as CoreFakeShareRepository
+import com.civdevops.petcam.domain.usecase.share.ResolveQuickShareTargetUseCase
+import com.civdevops.petcam.domain.usecase.share.ShareAfterCaptureUseCase
+import com.civdevops.petcam.domain.usecase.share.ShareMediaUseCase
 
 class CameraViewModelTest {
 
@@ -126,6 +132,50 @@ class CameraViewModelTest {
 
         assertEquals(PhotoCaptureState.Saved(mediaId), viewModel.uiState.value.photoCapture)
         assertEquals(1, cameraRepository.captureCount)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `saved photo opens share only when auto share is enabled`() = runTest {
+        val mediaId = MediaId("content://petcam/test/shared-photo")
+        val photo = com.civdevops.petcam.core.model.media.MediaItem.Photo(mediaId, 1_000)
+        for (autoShare in listOf(false, true)) {
+            val share = CoreFakeShareRepository()
+            val base = sampleSettings()
+            val viewModel = createViewModel(
+                FakeCameraRepository(PhotoCaptureResult.Saved(mediaId)),
+                settings = base.copy(sharing = base.sharing.copy(autoOpenShareAfterCapture = autoShare)),
+                shareRepository = share,
+                mediaRepository = CoreFakeMediaRepository(appMedia = listOf(photo)),
+            )
+            val collector = backgroundScope.launch { viewModel.uiState.collect() }
+
+            viewModel.onAction(CameraAction.CapturePhoto)
+            advanceUntilIdle()
+
+            assertEquals(PhotoCaptureState.Saved(mediaId), viewModel.uiState.value.photoCapture)
+            val expected = if (autoShare) listOf<Pair<com.civdevops.petcam.core.model.media.MediaItem, QuickShareTarget?>>(photo to null) else emptyList()
+            assertEquals(expected, share.launches)
+            collector.cancel()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `failed capture never opens share even when auto share is enabled`() = runTest {
+        val share = CoreFakeShareRepository()
+        val base = sampleSettings()
+        val viewModel = createViewModel(
+            FakeCameraRepository(PhotoCaptureResult.Failed(PhotoCaptureFailure.CAPTURE_FAILED)),
+            settings = base.copy(sharing = base.sharing.copy(autoOpenShareAfterCapture = true)),
+            shareRepository = share,
+        )
+        backgroundScope.launch { viewModel.uiState.collect() }
+
+        viewModel.onAction(CameraAction.CapturePhoto)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Any>(), share.launches)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -1002,7 +1052,9 @@ class CameraViewModelTest {
         settings: AppSettings = sampleSettings(),
         attentionPlayer: AttentionSoundPlayer = FakeAttentionSoundPlayer(),
         sounds: List<PetSound> = testSounds(),
-        settingsRepository: SettingsRepository = FakeSettingsRepository(settings)
+        settingsRepository: SettingsRepository = FakeSettingsRepository(settings),
+        shareRepository: CoreFakeShareRepository = CoreFakeShareRepository(),
+        mediaRepository: CoreFakeMediaRepository = CoreFakeMediaRepository(),
     ): CameraViewModel {
         val soundRepository = FakePetSoundRepository(sounds)
         val gainUseCase = ResolveEffectiveSoundGainUseCase()
@@ -1025,6 +1077,10 @@ class CameraViewModelTest {
             observeAttentionSoundPlaybackStateUseCase = ObserveAttentionSoundPlaybackStateUseCase(attentionPlayer),
             pauseAttentionSoundUseCase = PauseAttentionSoundUseCase(attentionPlayer),
             resumeAttentionSoundUseCase = ResumeAttentionSoundUseCase(attentionPlayer),
+            shareAfterCaptureUseCase = ShareAfterCaptureUseCase(
+                settingsRepository,
+                ShareMediaUseCase(mediaRepository, shareRepository, ResolveQuickShareTargetUseCase(shareRepository)),
+            ),
         )
     }
 
