@@ -57,21 +57,24 @@ internal fun attentionCategoryLabel(
 }
 
 @Composable
+/** Action plus the sound it applies to, e.g. "Play Dog whistle" (handoff section 17). */
 internal fun attentionPlaybackLabel(
-    state: AttentionSoundPlaybackState
+    state: AttentionSoundPlaybackState,
+    soundName: String?,
 ): String {
+    val name = soundName ?: stringResource(R.string.camera_attention_sound)
     return when (state) {
         AttentionSoundPlaybackState.Idle,
         is AttentionSoundPlaybackState.Failed ->
-            stringResource(R.string.camera_attention_play)
+            stringResource(R.string.camera_attention_play, name)
 
         is AttentionSoundPlaybackState.Loading ->
-            stringResource(R.string.camera_attention_loading)
+            stringResource(R.string.camera_attention_loading, name)
 
         is AttentionSoundPlaybackState.Playing ->
-            stringResource(R.string.camera_attention_pause)
+            stringResource(R.string.camera_attention_pause, name)
 
         is AttentionSoundPlaybackState.Paused ->
-            stringResource(R.string.camera_attention_resume)
+            stringResource(R.string.camera_attention_resume, name)
     }
 }

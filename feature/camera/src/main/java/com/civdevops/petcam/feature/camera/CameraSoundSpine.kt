@@ -121,7 +121,7 @@ internal fun FixedSoundStrip(
             )
             CameraIconButton(
                 imageVector = playbackIcon(state.playbackState),
-                contentDescription = attentionPlaybackLabel(state.playbackState),
+                contentDescription = attentionPlaybackLabel(state.playbackState, state.selectedSound?.name),
                 onClick = { onAction(CameraAction.ToggleAttentionSoundPlayback) },
                 enabled = enabled && state.canPlay && state.playbackState !is AttentionSoundPlaybackState.Loading
             )
@@ -331,12 +331,20 @@ private fun SoundWheel(
             }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().testTag(SOUND_SPINE_TAG)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val colors = cameraControlColors()
+        // Whole items only: a clipped sound would be a sub-48 dp touch target and a cut-off icon.
+        val wheelHeight = SoundItemSize * (maxHeight / SoundItemSize).toInt().coerceAtLeast(1)
+        val topGap = maxHeight - wheelHeight
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().background(colors.container, MaterialTheme.shapes.extraLarge),
-            contentPadding = PaddingValues(top = (maxHeight - 48.dp).coerceAtLeast(0.dp)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(wheelHeight)
+                .testTag(SOUND_SPINE_TAG)
+                .background(colors.container, MaterialTheme.shapes.extraLarge),
+            contentPadding = PaddingValues(top = wheelHeight - SoundItemSize),
             horizontalAlignment = Alignment.CenterHorizontally,
             userScrollEnabled = enabled && count > 1,
             flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.End)
@@ -360,7 +368,7 @@ private fun SoundWheel(
             val info = listState.layoutInfo
             val density = LocalDensity.current
             info.visibleItemsInfo.filter { it.index != anchor }.forEach { item ->
-                val y = with(density) { (item.offset - info.viewportStartOffset).toDp() }
+                val y = topGap + with(density) { (item.offset - info.viewportStartOffset).toDp() }
                 Text(
                     text = state.sounds[soundWheelIndex(item.index, count)].name,
                     maxLines = 1,
@@ -433,15 +441,21 @@ private fun SoundRow(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().testTag(SOUND_TRAY_TAG)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Whole items only, so no caption or touch target is ever clipped at the list edge.
+        val listWidth = SoundCaptionItemWidth * (maxWidth / SoundCaptionItemWidth).toInt().coerceAtLeast(1)
         // With the axis at the end, leading padding parks the selected item at the end edge
         // while earlier items stay visible before it (mirrors the portrait wheel).
-        val leading = if (axisAtStart) 0.dp else (maxWidth - SoundCaptionItemWidth).coerceAtLeast(0.dp)
+        val leading = if (axisAtStart) 0.dp else listWidth - SoundCaptionItemWidth
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxSize().background(cameraControlColors().container, MaterialTheme.shapes.extraLarge),
+            modifier = Modifier
+                .align(if (axisAtStart) Alignment.CenterStart else Alignment.CenterEnd)
+                .width(listWidth)
+                .fillMaxHeight()
+                .testTag(SOUND_TRAY_TAG)
+                .background(cameraControlColors().container, MaterialTheme.shapes.extraLarge),
             contentPadding = PaddingValues(start = leading),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
             userScrollEnabled = enabled && count > 1,
             flingBehavior = rememberSnapFlingBehavior(
@@ -467,6 +481,9 @@ private fun SoundRow(
 }
 
 private val SoundCaptionItemWidth = 56.dp
+
+/** Pitch of one portrait wheel item (48 dp touch target, no spacing). */
+private val SoundItemSize = 48.dp
 
 /**
  * Landscape sound choice: artwork with a tiny single-line caption. The caption may truncate

@@ -169,7 +169,7 @@ class CameraPreviewScreenTest {
         }
 
         composeRule
-            .onNodeWithContentDescription("Record")
+            .onNodeWithContentDescription("Start recording")
             .assertIsDisplayed()
     }
 
@@ -193,11 +193,11 @@ class CameraPreviewScreenTest {
 
         composeRule.onNodeWithText("00:05").assertIsDisplayed()
         composeRule
-            .onNodeWithContentDescription("Pause")
+            .onNodeWithContentDescription("Pause recording")
             .assertIsDisplayed()
 
         composeRule
-            .onNodeWithContentDescription("Stop")
+            .onNodeWithContentDescription("Stop recording")
             .assertIsDisplayed()
     }
 
@@ -221,11 +221,11 @@ class CameraPreviewScreenTest {
 
         composeRule.onNodeWithText("00:12").assertIsDisplayed()
         composeRule
-            .onNodeWithContentDescription("Resume")
+            .onNodeWithContentDescription("Resume recording")
             .assertIsDisplayed()
 
         composeRule
-            .onNodeWithContentDescription("Stop")
+            .onNodeWithContentDescription("Stop recording")
             .assertIsDisplayed()
     }
 
@@ -438,7 +438,7 @@ class CameraPreviewScreenTest {
         }
 
         composeRule
-            .onNodeWithContentDescription("Record")
+            .onNodeWithContentDescription("Start recording")
             .performClick()
 
         assertEquals(
@@ -470,11 +470,11 @@ class CameraPreviewScreenTest {
         }
 
         composeRule
-            .onNodeWithContentDescription("Pause")
+            .onNodeWithContentDescription("Pause recording")
             .performClick()
 
         composeRule
-            .onNodeWithContentDescription("Stop")
+            .onNodeWithContentDescription("Stop recording")
             .performClick()
 
         assertEquals(
@@ -509,11 +509,11 @@ class CameraPreviewScreenTest {
         }
 
         composeRule
-            .onNodeWithContentDescription("Resume")
+            .onNodeWithContentDescription("Resume recording")
             .performClick()
 
         composeRule
-            .onNodeWithContentDescription("Stop")
+            .onNodeWithContentDescription("Stop recording")
             .performClick()
 
         assertEquals(

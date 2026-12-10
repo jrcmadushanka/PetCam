@@ -18,3 +18,7 @@ local.properties
 /.docs/
 /.idea/androidTestResultsUserPreferences.xml
 /.idea/deploymentTargetSelector.xml
+
+# Kotlin compiler caches and local IDE state
+/.kotlin/
+/.idea/claudeCodeEditorTabs.xml
