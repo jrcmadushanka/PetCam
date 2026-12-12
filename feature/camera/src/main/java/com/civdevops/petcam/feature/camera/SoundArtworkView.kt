@@ -1,7 +1,6 @@
 package com.civdevops.petcam.feature.camera
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.DirectionsWalk
@@ -19,12 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SoundArtworkView(
     artwork: SoundArtwork,
-    modifier: Modifier = Modifier.size(24.dp),
+    modifier: Modifier = Modifier,
     contentDescription: String? = null,
     tint: Color = LocalContentColor.current
 ) {

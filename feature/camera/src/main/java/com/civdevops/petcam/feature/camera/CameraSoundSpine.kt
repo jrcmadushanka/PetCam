@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -364,26 +365,36 @@ private fun SoundWheel(
             }
         }
         // Names appear beside the wheel only while scrolling; they never move the fixed strip.
-        if (listState.isScrollInProgress) {
-            val info = listState.layoutInfo
-            val density = LocalDensity.current
-            info.visibleItemsInfo.filter { it.index != anchor }.forEach { item ->
-                val y = topGap + with(density) { (item.offset - info.viewportStartOffset).toDp() }
-                Text(
-                    text = state.sounds[soundWheelIndex(item.index, count)].name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = colors.content,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = -SoundSpineWidth, y = y)
-                        .requiredWidth(120.dp)
-                        .height(48.dp)
-                        .background(colors.container, CircleShape)
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
-                )
+        // Layout is read inside derived state, not directly in composition.
+        val scrollLabels by remember(listState) {
+            derivedStateOf {
+                if (!listState.isScrollInProgress) {
+                    emptyList()
+                } else {
+                    val info = listState.layoutInfo
+                    info.visibleItemsInfo
+                        .filter { it.index != anchor }
+                        .map { it.index to it.offset - info.viewportStartOffset }
+                }
             }
+        }
+        val density = LocalDensity.current
+        scrollLabels.forEach { (index, offsetPx) ->
+            val y = topGap + with(density) { offsetPx.toDp() }
+            Text(
+                text = state.sounds[soundWheelIndex(index, count)].name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = colors.content,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = -SoundSpineWidth, y = y)
+                    .requiredWidth(120.dp)
+                    .height(48.dp)
+                    .background(colors.container, CircleShape)
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
+            )
         }
     }
 }
@@ -547,6 +558,7 @@ private fun SoundChoice(
     ) {
         SoundArtworkView(
             artwork = CameraSoundArtwork.resolver.resolve(sound),
+            modifier = Modifier.size(24.dp),
             contentDescription = sound.name
         )
     }
