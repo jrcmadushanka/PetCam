@@ -91,7 +91,8 @@ internal object SettingsPreferencesMapper {
 
         preferences[SettingsPreferencesKeys.hapticsEnabled] = settings.hapticsEnabled
 
-        preferences[SettingsPreferencesKeys.showOnlyAppMedia] = settings.showOnlyAppMedia
+        // "Show only app media" was removed; drop any value stored by older versions.
+        preferences.remove(SettingsPreferencesKeys.legacyShowOnlyAppMedia)
 
         preferences[SettingsPreferencesKeys.confirmDelete] = settings.confirmDelete
     }
@@ -157,8 +158,6 @@ internal object SettingsPreferencesMapper {
             ?: SettingsDefaults.experience.keepScreenAwakeWhileRecording,
         hapticsEnabled = preferences[SettingsPreferencesKeys.hapticsEnabled]
             ?: SettingsDefaults.experience.hapticsEnabled,
-        showOnlyAppMedia = preferences[SettingsPreferencesKeys.showOnlyAppMedia]
-            ?: SettingsDefaults.experience.showOnlyAppMedia,
         confirmDelete = preferences[SettingsPreferencesKeys.confirmDelete]
             ?: SettingsDefaults.experience.confirmDelete,
     )

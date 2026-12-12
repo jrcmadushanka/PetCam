@@ -45,7 +45,7 @@ class MediaViewerViewModelTest {
         )
         val vm = MediaViewerViewModel(
             id.rawValue,
-            ObserveGalleryMediaUseCase(settings, media),
+            ObserveGalleryMediaUseCase(media),
             ObserveSettingsUseCase(settings),
             media,
             ShareMediaUseCase(media, share, ResolveQuickShareTargetUseCase(share)),

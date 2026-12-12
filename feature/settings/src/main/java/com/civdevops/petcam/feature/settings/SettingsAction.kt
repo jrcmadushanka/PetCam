@@ -76,10 +76,6 @@ sealed interface SettingsAction {
         val enabled: Boolean,
     ) : SettingsAction
 
-    data class SetShowOnlyAppMedia(
-        val enabled: Boolean,
-    ) : SettingsAction
-
     data class SetConfirmDelete(
         val enabled: Boolean,
     ) : SettingsAction

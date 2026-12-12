@@ -308,7 +308,6 @@ class SettingsViewModelTest {
                     keepScreenAwakeWhileRecording =
                         true,
                     hapticsEnabled = true,
-                    showOnlyAppMedia = true,
                     confirmDelete = true,
                 ),
         )

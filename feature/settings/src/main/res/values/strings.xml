@@ -139,10 +139,6 @@
         Haptic feedback
     </string>
 
-    <string name="settings_show_only_app_media">
-        Show only Pet Cam media
-    </string>
-
     <string name="settings_confirm_delete">
         Confirm before deleting media
     </string>

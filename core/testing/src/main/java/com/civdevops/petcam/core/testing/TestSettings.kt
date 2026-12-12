@@ -37,7 +37,6 @@ object TestSettings {
         experience = ExperienceSettings(
             keepScreenAwakeWhileRecording = true,
             hapticsEnabled = true,
-            showOnlyAppMedia = true,
             confirmDelete = true,
         ),
     )

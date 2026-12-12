@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.civdevops.petcam.core.model.media.MediaItem
 import com.civdevops.petcam.domain.media.MediaDeleteResult
-import com.civdevops.petcam.domain.media.MediaFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -38,7 +37,7 @@ class MediaStoreMediaRepositoryTest {
         val id = photos.savePhoto("PETCAM_REPO_${System.currentTimeMillis()}.jpg") { it.write(TINY_JPEG) }
         try {
             val listed = withTimeout(TIMEOUT) {
-                repository.observeMedia(MediaFilter.APP_ONLY).first { items -> items.any { it.id == id } }
+                repository.observeMedia().first { items -> items.any { it.id == id } }
             }
             val item = listed.first { it.id == id }
             assertTrue(item is MediaItem.Photo)
@@ -48,7 +47,7 @@ class MediaStoreMediaRepositoryTest {
             assertEquals(MediaDeleteResult.Deleted, repository.deleteMedia(id))
 
             withTimeout(TIMEOUT) {
-                repository.observeMedia(MediaFilter.APP_ONLY).first { items -> items.none { it.id == id } }
+                repository.observeMedia().first { items -> items.none { it.id == id } }
             }
             assertNull(repository.getMedia(id))
             assertEquals(MediaDeleteResult.NotFound, repository.deleteMedia(id))
@@ -61,7 +60,7 @@ class MediaStoreMediaRepositoryTest {
     fun liveObservationReEmitsWhenNewMediaIsSaved() = runBlocking {
         val emissions = Channel<List<MediaItem>>(Channel.UNLIMITED)
         val collector = launch(Dispatchers.IO) {
-            repository.observeMedia(MediaFilter.APP_ONLY).collect { emissions.send(it) }
+            repository.observeMedia().collect { emissions.send(it) }
         }
         val before = withTimeout(TIMEOUT) { emissions.receive() }
         val id = photos.savePhoto("PETCAM_OBSERVE_${System.currentTimeMillis()}.jpg") { it.write(TINY_JPEG) }

@@ -57,7 +57,8 @@ internal object SettingsPreferencesKeys {
     val hapticsEnabled =
         booleanPreferencesKey("experience_haptics_enabled")
 
-    val showOnlyAppMedia =
+    /** Removed setting; only kept so the stored value can be cleared. */
+    val legacyShowOnlyAppMedia =
         booleanPreferencesKey("experience_show_only_app_media")
 
     val confirmDelete =

@@ -22,8 +22,8 @@ Built with Kotlin, Jetpack Compose and Material 3 on a multi-module Clean Archit
 - **Camera layouts designed per orientation**: the familiar portrait layout, and a landscape
   action rail where every control shares one centreline. The capture button never moves
   between modes or recording states.
-- **Gallery**: a MediaStore-backed grid with video badges and durations. It refreshes on its own
-  after you capture or delete, and shows only Pet Cam's own media by default.
+- **Gallery**: a MediaStore-backed grid of the photos and videos Pet Cam saved, with video
+  badges and durations. It refreshes on its own after you capture or delete.
 - **Viewer**: pinch, pan and double-tap zoom for photos; Media3 playback with seek for videos;
   delete with confirmation.
 - **Sharing**: the Android Sharesheet always works. TikTok, CapCut, Instagram and WhatsApp
@@ -119,9 +119,6 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 
 - **Sound licensing:** the bundled sound files in `data/audio/src/main/res/raw` have no source
   or license recorded in the repo. Document them before publishing.
-- **"Show only app media" setting:** turning it off makes no difference on Android 10 and
-  later. Pet Cam deliberately doesn't request broad media-read permission (Google Play
-  restricts it), so the system only returns Pet Cam's own photos and videos.
 - **Landscape on very short windows:** below 336 dp of height, the Photo and Video buttons
   collapse into a single mode toggle.
 - **Background recording:** going to the background stops and finalizes a recording; there's no

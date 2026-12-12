@@ -17,7 +17,6 @@ import com.civdevops.petcam.core.common.IoDispatcher
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
 import com.civdevops.petcam.domain.media.MediaDeleteResult
-import com.civdevops.petcam.domain.media.MediaFilter
 import com.civdevops.petcam.domain.repository.MediaRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,12 +31,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * MediaStore is the source of truth for captured media (no Room mirror). App ownership uses the
- * `PetCam` folder convention the storage classes write to: `Pictures/PetCam` and `Movies/PetCam`.
- *
- * On Android 10+ the app holds no broad media-read permission, so MediaStore only returns items
- * this app created; [MediaFilter.ALL] therefore widens the result only where the platform grants
- * access (Android 9 and below with the storage permission).
+ * MediaStore is the source of truth for captured media (no Room mirror). Pet Cam's media is
+ * identified by the folder convention the storage classes write to: `Pictures/PetCam` and
+ * `Movies/PetCam`. The app holds no broad media-read permission.
  */
 @Singleton
 class MediaStoreMediaRepository @Inject constructor(
@@ -47,7 +43,7 @@ class MediaStoreMediaRepository @Inject constructor(
 
     private val resolver: ContentResolver = context.contentResolver
 
-    override fun observeMedia(filter: MediaFilter): Flow<List<MediaItem>> = callbackFlow {
+    override fun observeMedia(): Flow<List<MediaItem>> = callbackFlow {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
                 trySend(Unit)
@@ -61,7 +57,7 @@ class MediaStoreMediaRepository @Inject constructor(
         // Bursts of change notifications (e.g. a pending row being published) collapse into
         // one re-query of the latest state.
         .conflate()
-        .map { queryAll(filter) }
+        .map { queryAll() }
         .flowOn(ioDispatcher)
 
     override suspend fun getMedia(id: MediaId): MediaItem? = withContext(ioDispatcher) {
@@ -100,12 +96,11 @@ class MediaStoreMediaRepository @Inject constructor(
         }
     }
 
-    private fun queryAll(filter: MediaFilter): List<MediaItem> =
-        query(isVideo = false, filter) + query(isVideo = true, filter)
+    private fun queryAll(): List<MediaItem> = query(isVideo = false) + query(isVideo = true)
 
-    private fun query(isVideo: Boolean, filter: MediaFilter): List<MediaItem> {
+    private fun query(isVideo: Boolean): List<MediaItem> {
         val collection = if (isVideo) VIDEOS else IMAGES
-        val (selection, args) = selection(isVideo, filter)
+        val (selection, args) = selection(isVideo)
         val sortOrder = "${MediaStore.MediaColumns.DATE_ADDED} DESC"
         return try {
             resolver.query(collection, projection(isVideo), selection, args, sortOrder)?.use { cursor ->
@@ -123,8 +118,7 @@ class MediaStoreMediaRepository @Inject constructor(
         }
     }
 
-    private fun selection(isVideo: Boolean, filter: MediaFilter): Pair<String?, Array<String>?> {
-        if (filter == MediaFilter.ALL) return null to null
+    private fun selection(isVideo: Boolean): Pair<String, Array<String>> {
         val folder = if (isVideo) APP_VIDEO_FOLDER else APP_PHOTO_FOLDER
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" to arrayOf("$folder%")

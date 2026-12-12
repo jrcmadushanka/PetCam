@@ -875,20 +875,6 @@ private fun ExperienceSettingsContent(
 
     SettingsSwitchRow(
         title = androidx.compose.ui.res.stringResource(
-            R.string.settings_show_only_app_media,
-        ),
-        checked = experience.showOnlyAppMedia,
-        onCheckedChange = {
-            onAction(
-                SettingsAction.SetShowOnlyAppMedia(
-                    it,
-                ),
-            )
-        },
-    )
-
-    SettingsSwitchRow(
-        title = androidx.compose.ui.res.stringResource(
             R.string.settings_confirm_delete,
         ),
         checked = experience.confirmDelete,

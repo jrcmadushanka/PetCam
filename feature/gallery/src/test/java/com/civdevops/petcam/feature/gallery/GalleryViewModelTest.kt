@@ -3,7 +3,6 @@ package com.civdevops.petcam.feature.gallery
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
 import com.civdevops.petcam.core.testing.FakeMediaRepository
-import com.civdevops.petcam.core.testing.FakeSettingsRepository
 import com.civdevops.petcam.core.testing.MainDispatcherRule
 import com.civdevops.petcam.domain.usecase.media.ObserveGalleryMediaUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +22,7 @@ class GalleryViewModelTest {
     private val video = MediaItem.Video(MediaId("content://media/external/video/media/2"), 2_000, durationMillis = 5_000)
 
     private fun viewModel(media: FakeMediaRepository) =
-        GalleryViewModel(ObserveGalleryMediaUseCase(FakeSettingsRepository(), media))
+        GalleryViewModel(ObserveGalleryMediaUseCase(media))
 
     @Test
     fun mediaIsShownNewestFirst() = runTest {

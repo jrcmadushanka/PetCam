@@ -225,14 +225,6 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
 
-            is SettingsAction.SetShowOnlyAppMedia ->
-                updateExperience {
-                    it.copy(
-                        showOnlyAppMedia =
-                            action.enabled,
-                    )
-                }
-
             is SettingsAction.SetConfirmDelete ->
                 updateExperience {
                     it.copy(

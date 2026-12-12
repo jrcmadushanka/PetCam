@@ -136,4 +136,16 @@ class SettingsPreferencesMapperTest {
             result.sharing.preferredQuickShareTarget,
         )
     }
+
+    @Test
+    fun `writing experience settings clears the removed show-only-app-media value`() {
+        val preferences = mutablePreferencesOf().apply {
+            this[SettingsPreferencesKeys.legacyShowOnlyAppMedia] = false
+        }
+
+        SettingsPreferencesMapper.writeExperienceSettings(preferences, SettingsDefaults.experience)
+
+        assertNull(preferences[SettingsPreferencesKeys.legacyShowOnlyAppMedia])
+        assertEquals(SettingsDefaults.experience, SettingsPreferencesMapper.fromPreferences(preferences).experience)
+    }
 }
