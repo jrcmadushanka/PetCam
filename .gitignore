@@ -22,3 +22,6 @@ local.properties
 # Kotlin compiler caches and local IDE state
 /.kotlin/
 /.idea/claudeCodeEditorTabs.xml
+
+# Local Phase 7 backup (kept on disk, never committed)
+/phase7-backup-*/
