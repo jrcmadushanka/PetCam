@@ -122,8 +122,6 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 - **"Show only app media" setting:** turning it off makes no difference on Android 10 and
   later. Pet Cam deliberately doesn't request broad media-read permission (Google Play
   restricts it), so the system only returns Pet Cam's own photos and videos.
-- **Camera permission denied permanently:** the permission screen can ask again, but doesn't
-  yet link to system settings when Android won't show the prompt any more.
 - **Landscape on very short windows:** below 336 dp of height, the Photo and Video buttons
   collapse into a single mode toggle.
 - **Background recording:** going to the background stops and finalizes a recording; there's no

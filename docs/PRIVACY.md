@@ -7,7 +7,7 @@ server. It never uploads photos, videos or audio.
 
 | Permission | When it's requested | Why | If you deny it |
 |---|---|---|---|
-| Camera | On first launch | To show the viewfinder and take photos and videos | Pet Cam explains why and offers to ask again |
+| Camera | On first launch | To show the viewfinder and take photos and videos | Pet Cam explains why and asks again; if Android won't show the prompt any more, it links to system settings |
 | Microphone | When you first record video with "Record microphone audio" on | To include sound in videos | Videos are recorded without sound; photos are unaffected |
 | Storage (Android 9 and older only) | Before the first save | Older Android versions need it to save to shared folders | Capture can't save on those versions |
 

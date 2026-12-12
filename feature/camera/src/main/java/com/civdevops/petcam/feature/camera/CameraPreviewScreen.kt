@@ -36,12 +36,14 @@ fun CameraPreviewScreen(
     canCapturePhoto: Boolean,
     onRequestCapturePermission: () -> Unit,
     onOpenSettings: () -> Unit,
-    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() },
+    onOpenAppSettings: () -> Unit = {},
 ) {
     CameraPreviewScreenContent(
         previewStatus, uiState, onAction,
         onRequestCameraPermission, onRetry, previewContent, modifier,
-        canCapturePhoto, onRequestCapturePermission, onOpenSettings, latestMediaContent
+        canCapturePhoto, onRequestCapturePermission, onOpenSettings, latestMediaContent,
+        onOpenAppSettings = onOpenAppSettings,
     )
 }
 
@@ -58,12 +60,21 @@ internal fun CameraPreviewScreenContent(
     onRequestCapturePermission: () -> Unit,
     onOpenSettings: () -> Unit,
     latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() },
-    landscapeControlSide: CameraControlSide = CameraControlSide.End
+    landscapeControlSide: CameraControlSide = CameraControlSide.End,
+    onOpenAppSettings: () -> Unit = {},
 ) {
     when (previewStatus) {
         CameraPreviewStatus.PERMISSION_REQUIRED -> CameraMessage(
             R.string.camera_permission_title, R.string.camera_permission_message,
             R.string.camera_permission_allow, onRequestCameraPermission, modifier
+        )
+        // A dismissed dialog and "don't ask again" look the same to the app, so asking again
+        // stays available as a secondary action instead of trapping the user.
+        CameraPreviewStatus.PERMISSION_BLOCKED -> CameraMessage(
+            R.string.camera_permission_blocked_title, R.string.camera_permission_blocked_message,
+            R.string.camera_permission_open_settings, onOpenAppSettings, modifier,
+            secondaryAction = R.string.camera_permission_ask_again,
+            onSecondaryClick = onRequestCameraPermission,
         )
         CameraPreviewStatus.FAILED -> CameraMessage(
             R.string.camera_unavailable_title, R.string.camera_unavailable_message,
@@ -386,7 +397,15 @@ internal fun LatestMediaPlaceholder() {
 }
 
 @Composable
-private fun CameraMessage(title: Int, message: Int, action: Int, onClick: () -> Unit, modifier: Modifier) {
+private fun CameraMessage(
+    title: Int,
+    message: Int,
+    action: Int,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    secondaryAction: Int? = null,
+    onSecondaryClick: () -> Unit = {},
+) {
     Surface(modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().padding(32.dp),
@@ -396,6 +415,9 @@ private fun CameraMessage(title: Int, message: Int, action: Int, onClick: () -> 
             Text(stringResource(title), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(message), modifier = Modifier.padding(vertical = 16.dp))
             Button(onClick) { Text(stringResource(action)) }
+            if (secondaryAction != null) {
+                TextButton(onSecondaryClick) { Text(stringResource(secondaryAction)) }
+            }
         }
     }
 }

@@ -26,7 +26,8 @@ fun CameraRoute(
     onConfigurationChanged: (CameraLens, FlashMode) -> Unit,
     previewContent: @Composable BoxScope.() -> Unit,
     viewModel: CameraViewModel = hiltViewModel(),
-    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() }
+    latestMediaContent: @Composable () -> Unit = { LatestMediaPlaceholder() },
+    onOpenAppSettings: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -74,6 +75,7 @@ fun CameraRoute(
         onRetry = onRetry,
         previewContent = previewContent,
         onOpenSettings = onOpenSettings,
-        latestMediaContent = latestMediaContent
+        latestMediaContent = latestMediaContent,
+        onOpenAppSettings = onOpenAppSettings,
     )
 }

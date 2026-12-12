@@ -1,6 +1,14 @@
 package com.civdevops.petcam.camera
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.util.Log
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.app.ActivityCompat
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
@@ -60,6 +68,10 @@ fun CameraPreviewHost(
         mutableStateOf(context.hasCameraPermission(),)
     }
 
+    // True once a denial comes back with no rationale: Android won't show the dialog again.
+    var cameraPermissionBlocked by rememberSaveable { mutableStateOf(false) }
+    val activity = LocalActivity.current
+
     var hasMicrophonePermission by remember(context) {
         mutableStateOf(context.hasMicrophonePermission())
     }
@@ -94,6 +106,8 @@ fun CameraPreviewHost(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasCameraPermission = granted
+        cameraPermissionBlocked = !granted && activity != null &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
     }
 
     val capturePermissionLauncher = rememberLauncherForActivityResult(
@@ -117,6 +131,7 @@ fun CameraPreviewHost(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasCameraPermission = context.hasCameraPermission()
+                if (hasCameraPermission) cameraPermissionBlocked = false
                 canCapturePhoto = context.hasPhotoWriteAccess()
                 hasMicrophonePermission = context.hasMicrophonePermission()
             }
@@ -275,6 +290,8 @@ fun CameraPreviewHost(
     }
 
     val previewStatus = when {
+        !hasCameraPermission && cameraPermissionBlocked -> CameraPreviewStatus.PERMISSION_BLOCKED
+
         !hasCameraPermission -> CameraPreviewStatus.PERMISSION_REQUIRED
 
         bindFailed -> CameraPreviewStatus.FAILED
@@ -298,6 +315,7 @@ fun CameraPreviewHost(
                 Manifest.permission.CAMERA,
             )
         },
+        onOpenAppSettings = { context.openAppDetailsSettings() },
         onRetry = {
             bindAttempt++
         },
@@ -356,6 +374,17 @@ fun CameraPreviewHost(
         },
         microphonePermissionGranted = hasMicrophonePermission
     )
+}
+
+/** The app's system settings page, where a blocked permission can be re-enabled. */
+private fun Context.openAppDetailsSettings() {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        startActivity(intent)
+    } catch (error: ActivityNotFoundException) {
+        Log.w("CameraPreviewHost", "No app details settings screen", error)
+    }
 }
 
 private fun Context.hasCameraPermission(): Boolean = ContextCompat.checkSelfPermission(

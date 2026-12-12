@@ -3,6 +3,10 @@
     <string name="camera_permission_title">Camera access required</string>
     <string name="camera_permission_message">Pet Cam needs camera access to show the viewfinder and capture your pet.</string>
     <string name="camera_permission_allow">Allow camera</string>
+    <string name="camera_permission_blocked_title">Camera access is off</string>
+    <string name="camera_permission_blocked_message">Turn on camera access for Pet Cam in system settings to take photos and videos.</string>
+    <string name="camera_permission_open_settings">Open settings</string>
+    <string name="camera_permission_ask_again">Ask again</string>
     <string name="camera_starting">Starting camera…</string>
     <string name="camera_unavailable_title">Camera unavailable</string>
     <string name="camera_unavailable_message">Pet Cam couldn\'t start the camera.</string>
