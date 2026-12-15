@@ -18,7 +18,9 @@ Built with Kotlin, Jetpack Compose and Material 3 on a multi-module Clean Archit
   pause/resume/stop recording with a truthful recording state machine.
 - **Attention sounds**: hold the shutter to play the selected sound and release to capture
   exactly one photo; sounds can loop during recording and resume only when it's safe to.
-  Sounds are grouped by category, each with its own artwork.
+  28 bundled sounds across dogs, cats, whistles, toys and other things pets react to (treat
+  bag, can opening, doorbell, squirrel, mouse, birds). All are CC0; see
+  [docs/SOUNDS.md](docs/SOUNDS.md).
 - **Camera layouts designed per orientation**: the familiar portrait layout, and a landscape
   action rail where every control shares one centreline. The capture button never moves
   between modes or recording states.
@@ -117,8 +119,6 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 
 ## Known limitations
 
-- **Sound licensing:** the bundled sound files in `data/audio/src/main/res/raw` have no source
-  or license recorded in the repo. Document them before publishing.
 - **Landscape on very short windows:** below 336 dp of height, the Photo and Video buttons
   collapse into a single mode toggle.
 - **Background recording:** going to the background stops and finalizes a recording; there's no

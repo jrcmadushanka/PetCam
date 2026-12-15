@@ -1,7 +1,8 @@
 package com.civdevops.petcam.feature.camera
 
 internal enum class SoundIconKey {
-    DOG, CAT, WHISTLE, TOY, MUSIC, BIRD, BELL, FOOTSTEPS, WIND
+    DOG, CAT, WHISTLE, TOY, MUSIC, BIRD, BELL, FOOTSTEPS, WIND,
+    MOON, VOICE, KEY, DOOR, TREAT, BALL, CLICKER, FOOD, TREE, RODENT
 }
 
 internal sealed interface SoundArtwork {

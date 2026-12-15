@@ -3,6 +3,16 @@ package com.civdevops.petcam.feature.camera
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.PestControlRodent
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.SetMeal
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.SportsTennis
+import androidx.compose.material.icons.rounded.Cookie
+import androidx.compose.material.icons.rounded.DoorFront
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.FlutterDash
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -53,4 +63,14 @@ private fun SoundIconKey.imageVector(): ImageVector = when (this) {
     SoundIconKey.BELL -> Icons.Rounded.Notifications
     SoundIconKey.FOOTSTEPS -> Icons.Rounded.DirectionsWalk
     SoundIconKey.WIND -> Icons.Rounded.Air
+    SoundIconKey.MOON -> Icons.Rounded.NightsStay
+    SoundIconKey.VOICE -> Icons.Rounded.RecordVoiceOver
+    SoundIconKey.KEY -> Icons.Rounded.Key
+    SoundIconKey.DOOR -> Icons.Rounded.DoorFront
+    SoundIconKey.TREAT -> Icons.Rounded.Cookie
+    SoundIconKey.BALL -> Icons.Rounded.SportsTennis
+    SoundIconKey.CLICKER -> Icons.Rounded.TouchApp
+    SoundIconKey.FOOD -> Icons.Rounded.SetMeal
+    SoundIconKey.TREE -> Icons.Rounded.Park
+    SoundIconKey.RODENT -> Icons.Rounded.PestControlRodent
 }
