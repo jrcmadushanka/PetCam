@@ -162,6 +162,21 @@ class CameraViewModelTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun `left-handed setting reaches the camera ui state`() = runTest {
+        val base = sampleSettings()
+        val viewModel = createViewModel(
+            FakeCameraRepository(),
+            settings = base.copy(experience = base.experience.copy(leftHandedControls = true)),
+        )
+        backgroundScope.launch { viewModel.uiState.collect() }
+        viewModel.onCapabilitiesChanged(testCapabilities())
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.leftHandedControls)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun `failed capture never opens share even when auto share is enabled`() = runTest {
         val share = CoreFakeShareRepository()
         val base = sampleSettings()

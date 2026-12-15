@@ -40,6 +40,7 @@ internal object SettingsDefaults {
         keepScreenAwakeWhileRecording = true,
         hapticsEnabled = true,
         confirmDelete = true,
+        leftHandedControls = false,
     )
 
     val app = AppSettings(

@@ -63,4 +63,7 @@ internal object SettingsPreferencesKeys {
 
     val confirmDelete =
         booleanPreferencesKey("experience_confirm_delete")
+
+    val leftHandedControls =
+        booleanPreferencesKey("experience_left_handed_controls")
 }

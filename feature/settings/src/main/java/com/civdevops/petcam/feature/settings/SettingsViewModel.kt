@@ -225,6 +225,14 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
 
+            is SettingsAction.SetLeftHandedControls ->
+                updateExperience {
+                    it.copy(
+                        leftHandedControls =
+                            action.enabled,
+                    )
+                }
+
             is SettingsAction.SetConfirmDelete ->
                 updateExperience {
                     it.copy(

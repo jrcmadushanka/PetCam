@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -207,6 +208,12 @@ private fun CompactSettingsContent(
 ) {
     val selectedSection =
         state.selectedSection
+
+    // On compact screens a section replaces the list, so system Back returns to the list
+    // (same as the toolbar Back) instead of leaving Settings.
+    BackHandler(enabled = selectedSection != null) {
+        onAction(SettingsAction.ShowSectionList)
+    }
 
     Scaffold(
         modifier = modifier,
@@ -867,6 +874,20 @@ private fun ExperienceSettingsContent(
         onCheckedChange = {
             onAction(
                 SettingsAction.SetHapticsEnabled(
+                    it,
+                ),
+            )
+        },
+    )
+
+    SettingsSwitchRow(
+        title = androidx.compose.ui.res.stringResource(
+            R.string.settings_left_handed_controls,
+        ),
+        checked = experience.leftHandedControls,
+        onCheckedChange = {
+            onAction(
+                SettingsAction.SetLeftHandedControls(
                     it,
                 ),
             )

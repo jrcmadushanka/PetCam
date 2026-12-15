@@ -11,6 +11,7 @@ data class CameraUiState(
     val keepScreenAwakeWhileRecording: Boolean = true,
     val autoPlayOnSoundSelection: Boolean = false,
     val hapticsEnabled: Boolean = true,
+    val leftHandedControls: Boolean = false,
     val photoCapture: PhotoCaptureState = PhotoCaptureState.Idle,
     val recordingState: RecordingState = RecordingState.Idle,
     val videoCapture: VideoCaptureState = VideoCaptureState.Idle,

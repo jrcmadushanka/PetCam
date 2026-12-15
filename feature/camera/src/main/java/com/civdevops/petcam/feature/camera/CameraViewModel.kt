@@ -137,7 +137,8 @@ class CameraViewModel @Inject constructor(
             recordAudio = settings.camera.recordAudio,
             keepScreenAwake = settings.experience.keepScreenAwakeWhileRecording,
             autoPlayOnSoundSelection = settings.audio.autoPlayOnSoundSelection,
-            hapticsEnabled = settings.experience.hapticsEnabled
+            hapticsEnabled = settings.experience.hapticsEnabled,
+            leftHandedControls = settings.experience.leftHandedControls
         )
     }
 
@@ -194,6 +195,7 @@ class CameraViewModel @Inject constructor(
             keepScreenAwakeWhileRecording = presentation.keepScreenAwake,
             autoPlayOnSoundSelection = presentation.autoPlayOnSoundSelection,
             hapticsEnabled = presentation.hapticsEnabled,
+            leftHandedControls = presentation.leftHandedControls,
             photoCapture = photoCapture,
             recordingState = recordingState,
             videoCapture = auxiliary.video.captureState,
@@ -796,7 +798,8 @@ class CameraViewModel @Inject constructor(
         val recordAudio: Boolean,
         val keepScreenAwake: Boolean,
         val autoPlayOnSoundSelection: Boolean,
-        val hapticsEnabled: Boolean
+        val hapticsEnabled: Boolean,
+        val leftHandedControls: Boolean
     )
 
     private data class VideoUiState(

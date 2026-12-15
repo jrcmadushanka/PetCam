@@ -139,6 +139,10 @@
         Haptic feedback
     </string>
 
+    <string name="settings_left_handed_controls">
+        Left-handed camera controls in landscape
+    </string>
+
     <string name="settings_confirm_delete">
         Confirm before deleting media
     </string>

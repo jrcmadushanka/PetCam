@@ -190,6 +190,23 @@ class SettingsViewModelTest {
         )
     }
 
+    @Test
+    fun `left-handed controls action updates experience settings`() = runTest {
+        val repository = FakeSettingsRepository(sampleSettings())
+        val viewModel = createViewModel(repository)
+
+        viewModel.uiState.first { it is SettingsUiState.Content }
+
+        viewModel.onAction(
+            SettingsAction.SetLeftHandedControls(true)
+        )
+        advanceUntilIdle()
+
+        assertTrue(
+            repository.current.value.experience.leftHandedControls
+        )
+    }
+
     private fun createViewModel(
         repository: SettingsRepository,
         savedStateHandle: SavedStateHandle =

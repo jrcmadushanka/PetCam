@@ -148,4 +148,17 @@ class SettingsPreferencesMapperTest {
         assertNull(preferences[SettingsPreferencesKeys.legacyShowOnlyAppMedia])
         assertEquals(SettingsDefaults.experience, SettingsPreferencesMapper.fromPreferences(preferences).experience)
     }
+
+    @Test
+    fun `left-handed controls default off and round-trip`() {
+        val preferences = mutablePreferencesOf()
+        assertEquals(false, SettingsPreferencesMapper.fromPreferences(preferences).experience.leftHandedControls)
+
+        SettingsPreferencesMapper.writeExperienceSettings(
+            preferences,
+            SettingsDefaults.experience.copy(leftHandedControls = true),
+        )
+
+        assertEquals(true, SettingsPreferencesMapper.fromPreferences(preferences).experience.leftHandedControls)
+    }
 }

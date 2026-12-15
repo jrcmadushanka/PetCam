@@ -95,6 +95,8 @@ internal object SettingsPreferencesMapper {
         preferences.remove(SettingsPreferencesKeys.legacyShowOnlyAppMedia)
 
         preferences[SettingsPreferencesKeys.confirmDelete] = settings.confirmDelete
+
+        preferences[SettingsPreferencesKeys.leftHandedControls] = settings.leftHandedControls
     }
 
     private fun cameraSettingsFrom(
@@ -160,6 +162,8 @@ internal object SettingsPreferencesMapper {
             ?: SettingsDefaults.experience.hapticsEnabled,
         confirmDelete = preferences[SettingsPreferencesKeys.confirmDelete]
             ?: SettingsDefaults.experience.confirmDelete,
+        leftHandedControls = preferences[SettingsPreferencesKeys.leftHandedControls]
+            ?: SettingsDefaults.experience.leftHandedControls,
     )
 
     private fun CaptureMode.toPersistenceValue(): String = when (this) {

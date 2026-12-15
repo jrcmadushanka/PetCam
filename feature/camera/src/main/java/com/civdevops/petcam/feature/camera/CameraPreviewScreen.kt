@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
 import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButton
@@ -43,8 +45,18 @@ fun CameraPreviewScreen(
         previewStatus, uiState, onAction,
         onRequestCameraPermission, onRetry, previewContent, modifier,
         canCapturePhoto, onRequestCapturePermission, onOpenSettings, latestMediaContent,
+        landscapeControlSide = cameraControlSideFor(uiState.leftHandedControls, LocalLayoutDirection.current),
         onOpenAppSettings = onOpenAppSettings,
     )
+}
+
+/**
+ * Handedness is about the physical edge of the screen, not reading direction: right-handed puts
+ * the landscape rail on the right in both LTR and RTL locales.
+ */
+internal fun cameraControlSideFor(leftHanded: Boolean, layoutDirection: LayoutDirection): CameraControlSide {
+    val startIsLeft = layoutDirection == LayoutDirection.Ltr
+    return if (leftHanded == startIsLeft) CameraControlSide.Start else CameraControlSide.End
 }
 
 @Composable

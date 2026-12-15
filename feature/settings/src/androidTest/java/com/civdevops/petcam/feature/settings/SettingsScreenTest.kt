@@ -16,6 +16,7 @@ import com.civdevops.petcam.core.model.settings.CameraSettings
 import com.civdevops.petcam.core.model.settings.ExperienceSettings
 import com.civdevops.petcam.core.model.settings.PetSoundVolumeMode
 import com.civdevops.petcam.core.model.settings.SharingSettings
+import androidx.test.espresso.Espresso
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +86,31 @@ class SettingsScreenTest {
             .performClick()
 
         assertEquals(SettingsAction.SelectSection(SettingsSection.AUDIO), receivedAction)
+    }
+
+    @Test
+    fun systemBackInsideASectionReturnsToTheList() {
+        val actions = mutableListOf<SettingsAction>()
+
+        composeRule.setContent {
+            PetCamTheme {
+                SettingsScreen(
+                    uiState =
+                        SettingsUiState.Content(
+                            settings =
+                                sampleSettings(),
+                            selectedSection = SettingsSection.EXPERIENCE,
+                            saveFailed = false,
+                        ),
+                    onAction = { actions += it },
+                )
+            }
+        }
+
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<SettingsAction>(SettingsAction.ShowSectionList), actions)
     }
 
     private fun sampleSettings() =
