@@ -1,7 +1,11 @@
 package com.civdevops.petcam.feature.mediaviewer
 
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -69,9 +73,17 @@ internal fun ZoomableImage(model: String, contentDescription: String, modifier: 
                     })
                 }
                 .pointerInput(model) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val next = scale * zoom
-                        clamp(next, offsetX + pan.x, offsetY + pan.y)
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        do {
+                            val event = awaitPointerEvent()
+                            val pinching = event.changes.count { it.pressed } > 1
+                            // At 1x a one-finger drag belongs to the pager (swipe to next item).
+                            if (pinching || scale > MIN_SCALE) {
+                                clamp(scale * event.calculateZoom(), offsetX + event.calculatePan().x, offsetY + event.calculatePan().y)
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                            }
+                        } while (event.changes.any { it.pressed })
                     }
                 }
                 .graphicsLayer {

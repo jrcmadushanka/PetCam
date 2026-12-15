@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import androidx.lifecycle.SavedStateHandle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +40,7 @@ class MediaViewerViewModelTest {
         confirmDelete: Boolean = true,
         id: MediaId = photo.id,
         share: FakeShareRepository = FakeShareRepository(),
+        savedState: SavedStateHandle = SavedStateHandle(),
     ): MediaViewerViewModel {
         val settings = FakeSettingsRepository(
             TestSettings.default.copy(experience = TestSettings.default.experience.copy(confirmDelete = confirmDelete)),
@@ -50,6 +52,7 @@ class MediaViewerViewModelTest {
             media,
             ShareMediaUseCase(media, share, ResolveQuickShareTargetUseCase(share)),
             GetQuickShareTargetsUseCase(settings, share),
+            savedState,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
         return vm
@@ -58,7 +61,9 @@ class MediaViewerViewModelTest {
     @Test
     fun showsTheRequestedItem() = runTest {
         val vm = viewModel(FakeMediaRepository(appMedia = listOf(photo, other)))
-        assertEquals(MediaViewerUiState.Ready(photo), vm.uiState.value)
+        // Gallery order is newest first, so the opened photo is the second page.
+        assertEquals(MediaViewerUiState.Ready(photo, items = listOf(other, photo)), vm.uiState.value)
+        assertEquals(1, (vm.uiState.value as MediaViewerUiState.Ready).index)
     }
 
     @Test
@@ -179,5 +184,61 @@ class MediaViewerViewModelTest {
 
         vm.onAction(MediaViewerAction.ShareErrorShown)
         assertEquals(MediaViewerUiState.Ready(photo), vm.uiState.value)
+    }
+
+    @Test
+    fun swipingChangesTheCurrentItemAndActionsFollowIt() = runTest {
+        val media = FakeMediaRepository(appMedia = listOf(photo, other))
+        val share = FakeShareRepository()
+        val vm = viewModel(media, confirmDelete = false, share = share)
+
+        vm.onAction(MediaViewerAction.ShowItem(other.id))
+        assertEquals(MediaViewerUiState.Ready(other, items = listOf(other, photo)), vm.uiState.value)
+
+        vm.onAction(MediaViewerAction.Share(null))
+        vm.onAction(MediaViewerAction.Delete)
+        assertEquals(listOf<Pair<MediaItem, QuickShareTarget?>>(other to null), share.launches)
+        assertEquals(listOf(other.id), media.deleted)
+    }
+
+    @Test
+    fun deletingWithOthersLeftShowsTheNeighbourInsteadOfClosing() = runTest {
+        val media = FakeMediaRepository(appMedia = listOf(photo, other))
+        val vm = viewModel(media, confirmDelete = false, id = other.id)
+
+        vm.onAction(MediaViewerAction.Delete)
+
+        assertEquals(MediaViewerUiState.Ready(photo, items = listOf(photo)), vm.uiState.value)
+    }
+
+    @Test
+    fun deletingTheLastPageMovesBackToThePreviousOne() = runTest {
+        val newest = MediaItem.Photo(MediaId("content://media/external/images/media/9"), 3_000)
+        val media = FakeMediaRepository(appMedia = listOf(photo, other, newest))
+        val vm = viewModel(media, confirmDelete = false, id = photo.id) // oldest = last page
+
+        vm.onAction(MediaViewerAction.Delete)
+
+        assertEquals(MediaViewerUiState.Ready(other, items = listOf(newest, other)), vm.uiState.value)
+    }
+
+    @Test
+    fun itemRemovedElsewhereShowsTheNeighbour() = runTest {
+        val media = FakeMediaRepository(appMedia = listOf(photo, other))
+        val vm = viewModel(media, id = other.id)
+
+        media.setAppMedia(listOf(photo))
+
+        assertEquals(MediaViewerUiState.Ready(photo, items = listOf(photo)), vm.uiState.value)
+    }
+
+    @Test
+    fun swipedToItemIsRestoredAfterProcessRecreation() = runTest {
+        val media = FakeMediaRepository(appMedia = listOf(photo, other))
+        val restored = SavedStateHandle(mapOf("viewer_current_item" to other.id.rawValue))
+
+        val vm = viewModel(media, id = photo.id, savedState = restored)
+
+        assertEquals(MediaViewerUiState.Ready(other, items = listOf(other, photo)), vm.uiState.value)
     }
 }

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.platform.app.InstrumentationRegistry
 import com.civdevops.petcam.core.designsystem.theme.PetCamTheme
 import com.civdevops.petcam.core.model.MediaId
@@ -123,5 +125,24 @@ class MediaViewerScreenTest {
         rule.onNodeWithText(string(R.string.viewer_missing_back)).performClick()
 
         assertEquals(1, back)
+    }
+
+    @Test
+    fun swipingToTheNextItemReportsIt() {
+        val actions = mutableListOf<MediaViewerAction>()
+        show(MediaViewerUiState.Ready(photo, items = listOf(photo, video)), onAction = { actions += it })
+
+        rule.onNodeWithText("1 / 2").assertIsDisplayed()
+        rule.onNodeWithTag(VIEWER_PAGER_TAG).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        assertEquals(listOf<MediaViewerAction>(MediaViewerAction.ShowItem(video.id)), actions)
+    }
+
+    @Test
+    fun singleItemShowsNoPositionIndicator() {
+        show(MediaViewerUiState.Ready(photo))
+
+        rule.onNodeWithTag(VIEWER_POSITION_TAG).assertDoesNotExist()
     }
 }

@@ -24,12 +24,12 @@ Built with Kotlin, Jetpack Compose and Material 3 on a multi-module Clean Archit
   bag, can opening, doorbell, squirrel, mouse, birds). All are CC0; see
   [docs/SOUNDS.md](docs/SOUNDS.md).
 - **Camera layouts designed per orientation**: the familiar portrait layout, and a landscape
-  action rail where every control shares one centreline. The capture button never moves
-  between modes or recording states.
+  action rail where every control shares one centreline, which can move to the left edge for
+  left-handed use. The capture button never moves between modes or recording states.
 - **Gallery**: a MediaStore-backed grid of the photos and videos Pet Cam saved, with video
   badges and durations. It refreshes on its own after you capture or delete.
-- **Viewer**: pinch, pan and double-tap zoom for photos; Media3 playback with seek for videos;
-  delete with confirmation.
+- **Viewer**: swipe through the gallery; pinch, pan and double-tap zoom for photos; Media3
+  playback with seek for videos; delete with confirmation (the next item is shown afterwards).
 - **Sharing**: the Android Sharesheet always works. TikTok, CapCut, Instagram and WhatsApp
   appear as shortcuts only when installed and able to take the file, and fall back to the
   Sharesheet if anything fails.
@@ -133,6 +133,9 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 
 ## Known limitations
 
+- **After reinstalling:** Android stops treating earlier captures as Pet Cam's own, and without
+  broad media-read permission the gallery no longer shows them. They remain in the phone's
+  Photos app.
 - **Landscape on very short windows:** below 336 dp of height, the Photo and Video buttons
   collapse into a single mode toggle.
 - **Background recording:** going to the background stops and finalizes a recording; there's no
@@ -140,6 +143,5 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 
 ## Roadmap
 
-Left-/right-handed landscape layout (the `CameraControlSide` seam already exists), a
-dynamic-colour setting, downloadable sound packs with integrity checks, pet profiles and
-favourites.
+A dynamic-colour setting, a gallery-to-viewer shared transition, gallery multi-select,
+downloadable sound packs with integrity checks, pet profiles and favourites.

@@ -1,6 +1,16 @@
 package com.civdevops.petcam.feature.mediaviewer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +57,8 @@ import com.civdevops.petcam.core.model.share.QuickShareTarget
 const val VIEWER_PHOTO_TAG = "viewer_photo"
 const val VIEWER_VIDEO_TAG = "viewer_video"
 const val VIEWER_MISSING_TAG = "viewer_missing"
+const val VIEWER_PAGER_TAG = "viewer_pager"
+const val VIEWER_POSITION_TAG = "viewer_position"
 
 /**
  * Stateless viewer. Share opens the Android Sharesheet, or a small menu when installed
@@ -70,15 +82,7 @@ fun MediaViewerScreen(
             MediaViewerUiState.Missing -> MissingMessage(onBack, Modifier.align(Alignment.Center))
 
             is MediaViewerUiState.Ready -> {
-                when (val item = uiState.item) {
-                    is MediaItem.Photo -> ZoomableImage(
-                        model = item.id.rawValue,
-                        contentDescription = stringResource(R.string.viewer_photo),
-                        modifier = Modifier.testTag(VIEWER_PHOTO_TAG),
-                    )
-
-                    is MediaItem.Video -> Box(Modifier.fillMaxSize().testTag(VIEWER_VIDEO_TAG)) { videoContent(item) }
-                }
+                MediaPager(uiState, onAction, videoContent)
                 if (uiState.confirmDeleteVisible) DeleteDialog(uiState.item, onAction)
                 if (uiState.deleting) CircularProgressIndicator(Modifier.align(Alignment.Center))
                 val errorMessage = uiState.deleteError?.let {
@@ -114,8 +118,10 @@ fun MediaViewerScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CameraIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.viewer_back), onBack)
-            Box(Modifier.weight(1f))
             val ready = uiState as? MediaViewerUiState.Ready
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (ready != null && ready.items.size > 1) PositionIndicator(ready.index, ready.items.size)
+            }
             if (ready != null) {
                 ShareButton(ready.quickShareTargets, enabled = !ready.deleting, onAction = onAction)
                 CameraIconButton(
@@ -128,6 +134,83 @@ fun MediaViewerScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
     }
+}
+
+/**
+ * Swipe through the gallery. Only the settled page hosts a live video player; neighbouring
+ * videos show a still frame, so swiping never stacks up players.
+ */
+@Composable
+private fun MediaPager(
+    state: MediaViewerUiState.Ready,
+    onAction: (MediaViewerAction) -> Unit,
+    videoContent: @Composable (MediaItem.Video) -> Unit,
+) {
+    val pagerState = rememberPagerState(initialPage = state.index) { state.items.size }
+    val currentState by rememberUpdatedState(state)
+    val currentOnAction by rememberUpdatedState(onAction)
+
+    // Follow the ViewModel when it moves the current item (e.g. to a neighbour after a delete).
+    LaunchedEffect(state.index) {
+        if (pagerState.currentPage != state.index) pagerState.scrollToPage(state.index)
+    }
+    // Report swipes once they settle.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            val settled = currentState.items.getOrNull(page) ?: return@collect
+            if (settled.id != currentState.item.id) currentOnAction(MediaViewerAction.ShowItem(settled.id))
+        }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        key = { page -> state.items.getOrNull(page)?.id?.rawValue ?: page },
+        modifier = Modifier.fillMaxSize().testTag(VIEWER_PAGER_TAG),
+    ) { page ->
+        when (val item = state.items[page]) {
+            is MediaItem.Photo -> ZoomableImage(
+                model = item.id.rawValue,
+                contentDescription = stringResource(R.string.viewer_photo),
+                modifier = Modifier.testTag(VIEWER_PHOTO_TAG),
+            )
+
+            is MediaItem.Video ->
+                if (page == pagerState.settledPage) {
+                    Box(Modifier.fillMaxSize().testTag(VIEWER_VIDEO_TAG)) { videoContent(item) }
+                } else {
+                    VideoPoster(item)
+                }
+        }
+    }
+}
+
+@Composable
+private fun VideoPoster(item: MediaItem.Video) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AsyncImage(
+            model = item.id.rawValue,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Icon(Icons.Rounded.PlayCircle, null, Modifier.size(64.dp), tint = cameraControlColors().content)
+    }
+}
+
+@Composable
+private fun PositionIndicator(index: Int, count: Int) {
+    val colors = cameraControlColors()
+    val description = stringResource(R.string.viewer_position_description, index + 1, count)
+    Text(
+        text = stringResource(R.string.viewer_position, index + 1, count),
+        color = colors.content,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier
+            .background(colors.container, RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag(VIEWER_POSITION_TAG)
+            .semantics { contentDescription = description },
+    )
 }
 
 @Composable
