@@ -10,6 +10,8 @@ Built with Kotlin, Jetpack Compose and Material 3 on a multi-module Clean Archit
 |---|---|---|
 | ![Camera](docs/screenshots/camera-portrait-recording.jpg) | ![Viewer](docs/screenshots/viewer-video.jpg) | ![Two-pane gallery](docs/screenshots/gallery-two-pane.jpg) |
 
+![Camera in landscape: one action rail on the right, sound tray with captions along the bottom](docs/screenshots/camera-landscape.jpg)
+
 > Screenshots are from the Android emulator's virtual camera scene.
 
 ## Features
@@ -109,6 +111,18 @@ both builds on every pull request, then the instrumented suites on an emulator.
 | Compose UI (device) | Capture slot stability, centring and rail alignment, Pause/Stop grouping, list settling, mirroring, gallery/viewer states |
 | Accessibility (device) | Accessibility Test Framework checks (touch targets, labels, contrast) on every main screen |
 | Integration (device) | MediaStore insert/query/live refresh/delete; Sharesheet intents (MIME type, stream, read grant) via Espresso-Intents |
+
+## Performance
+
+The release build uses R8 (4.0 MB APK) and ships a Baseline Profile generated from the cold
+start → camera → gallery journey (`app/src/release/generated/baselineProfiles`). Measured with
+Macrobenchmark on the API 37 emulator, 5 iterations each (indicative only; use a physical
+device for real numbers):
+
+| Cold start to live camera | Median | Slowest |
+|---|---|---|
+| No precompilation | 2,271 ms | 6,900 ms |
+| With Baseline Profile | 1,973 ms | 2,094 ms |
 
 ## Privacy
 

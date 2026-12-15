@@ -28,6 +28,15 @@ android {
     }
 }
 
+// The Baseline Profile must be recorded on unobfuscated code. The baselineprofile plugin creates
+// `nonMinifiedRelease` from `release` but doesn't switch off AGP 9's optimization block for it.
+// finalizeDsl runs after the plugin's own setup, so this override wins.
+androidComponents {
+    finalizeDsl { android ->
+        android.buildTypes.findByName("nonMinifiedRelease")?.optimization { enable = false }
+    }
+}
+
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":data:settings"))
