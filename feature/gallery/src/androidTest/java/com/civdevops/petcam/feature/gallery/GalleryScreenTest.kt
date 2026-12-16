@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.civdevops.petcam.core.designsystem.theme.PetCamTheme
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.media.MediaOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,8 +26,26 @@ class GalleryScreenTest {
     private val photo = MediaItem.Photo(MediaId("content://media/external/images/media/1"), 1_000)
     private val video = MediaItem.Video(MediaId("content://media/external/video/media/2"), 2_000, durationMillis = 65_000)
 
-    private fun show(state: GalleryUiState, onOpen: (MediaId) -> Unit = {}, onAction: (GalleryAction) -> Unit = {}, onBack: () -> Unit = {}) {
-        rule.setContent { PetCamTheme { GalleryScreen(state, onBack, onOpen, onAction) } }
+    private fun show(
+        state: GalleryUiState,
+        onOpen: (MediaId) -> Unit = {},
+        onAction: (GalleryAction) -> Unit = {},
+        onBack: () -> Unit = {},
+        importState: GalleryImportState = GalleryImportState(),
+        onAddFromPhotos: () -> Unit = {},
+    ) {
+        rule.setContent {
+            PetCamTheme {
+                GalleryScreen(
+                    state,
+                    onBack,
+                    onOpen,
+                    onAction,
+                    importState = importState,
+                    onAddFromPhotos = onAddFromPhotos,
+                )
+            }
+        }
     }
 
     @Test
@@ -93,5 +112,45 @@ class GalleryScreenTest {
         rule.onNodeWithContentDescription(context.getString(R.string.gallery_open_gallery)).performClick()
 
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun addFromPhotosIsOfferedInToolbarAndEmptyState() {
+        var opened = 0
+        show(GalleryUiState.Empty, onAddFromPhotos = { opened++ })
+
+        val label = context.getString(R.string.gallery_add_from_photos)
+        rule.onNodeWithContentDescription(label).performClick()
+        rule.onNodeWithText(label).performClick()
+
+        assertEquals(2, opened)
+    }
+
+    @Test
+    fun addingShowsProgressInsteadOfTheButton() {
+        show(GalleryUiState.Content(listOf(photo)), importState = GalleryImportState(importing = true))
+
+        rule.onNodeWithTag(GALLERY_IMPORTING_TAG).assertIsDisplayed()
+        rule.onNodeWithContentDescription(context.getString(R.string.gallery_add_from_photos)).assertDoesNotExist()
+    }
+
+    @Test
+    fun addResultIsAnnouncedOnce() {
+        val actions = mutableListOf<GalleryAction>()
+        show(
+            GalleryUiState.Content(listOf(photo)),
+            onAction = { actions += it },
+            importState = GalleryImportState(notice = GalleryNotice.Added(count = 2)),
+        )
+
+        rule.onNodeWithText("Added 2 items").assertIsDisplayed()
+        rule.waitUntil(10_000) { GalleryAction.NoticeShown in actions }
+    }
+
+    @Test
+    fun addedItemsAreDescribedAsAdded() {
+        show(GalleryUiState.Content(listOf(photo.copy(origin = MediaOrigin.IMPORTED))))
+
+        rule.onAllNodesWithContentDescription("Added photo,", substring = true).assertCountEquals(1)
     }
 }

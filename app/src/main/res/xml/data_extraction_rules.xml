@@ -1,19 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup and device transfer on Android 12 and newer. Everything else is included as usual. -->
 <data-extraction-rules>
+    <!-- Items added with the photo picker point at this device's media through read grants
+         that don't move to another device, so the list is left out. -->
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="file" path="datastore/petcam_imported_media.preferences_pb" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="file" path="datastore/petcam_imported_media.preferences_pb" />
     </device-transfer>
-    -->
 </data-extraction-rules>

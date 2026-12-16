@@ -27,9 +27,13 @@ Built with Kotlin, Jetpack Compose and Material 3 on a multi-module Clean Archit
   action rail where every control shares one centreline, which can move to the left edge for
   left-handed use. The capture button never moves between modes or recording states.
 - **Gallery**: a MediaStore-backed grid of the photos and videos Pet Cam saved, with video
-  badges and durations. It refreshes on its own after you capture or delete.
+  badges and durations. It refreshes on its own after you capture or delete. "Add from your
+  photos" uses the system photo picker to bring in other items (such as captures from before a
+  reinstall) without a broad media permission; access is kept across restarts, nothing is
+  copied, and the same file never appears twice.
 - **Viewer**: swipe through the gallery; pinch, pan and double-tap zoom for photos; Media3
   playback with seek for videos; delete with confirmation (the next item is shown afterwards).
+  Added items are only removed from Pet Cam; the original stays in your photos.
 - **Sharing**: the Android Sharesheet always works. TikTok, CapCut, Instagram and WhatsApp
   appear as shortcuts only when installed and able to take the file, and fall back to the
   Sharesheet if anything fails.
@@ -72,7 +76,8 @@ flowchart TB
 - **Pure domain**: `:domain` has no Android types. Repository interfaces live there;
   Android implementations live in `:data:*` and are bound with Hilt.
 - **Features never depend on each other.** Cross-screen navigation goes through `:app`.
-- **MediaStore is the source of truth** for media; there's no Room mirror.
+- **MediaStore is the source of truth** for media; there's no Room mirror. Items added with
+  the photo picker are kept as a small DataStore list of URIs with persisted read grants.
 - Layout measurements live in named metric objects (`PortraitOverlayMetrics`,
   `LandscapeOverlayMetrics`) that the UI tests assert against.
 
@@ -110,7 +115,7 @@ both builds on every pull request, then the instrumented suites on an emulator.
 | ViewModels (JVM) | Exactly-once photo capture, press/hold/release/cancel, pause origin, 500 ms auto-play, delete confirmation, share errors |
 | Compose UI (device) | Capture slot stability, centring and rail alignment, Pause/Stop grouping, list settling, mirroring, gallery/viewer states |
 | Accessibility (device) | Accessibility Test Framework checks (touch targets, labels, contrast) on every main screen |
-| Integration (device) | MediaStore insert/query/live refresh/delete; Sharesheet intents (MIME type, stream, read grant) via Espresso-Intents |
+| Integration (device) | MediaStore insert/query/live refresh/delete; adding, de-duplicating and removing picked items; Sharesheet intents (MIME type, stream, read grant) via Espresso-Intents |
 
 ## Performance
 
@@ -133,9 +138,12 @@ pick. See [docs/PRIVACY.md](docs/PRIVACY.md) for permission-by-permission detail
 
 ## Known limitations
 
-- **After reinstalling:** Android stops treating earlier captures as Pet Cam's own, and without
-  broad media-read permission the gallery no longer shows them. They remain in the phone's
-  Photos app.
+- **After reinstalling:** Android stops treating earlier captures as Pet Cam's own, so they
+  no longer appear on their own. They remain in the phone's Photos app, and "Add from your
+  photos" brings them back into the gallery. Deleting them from the device then has to happen
+  in the Photos app.
+- **Added items deleted elsewhere** disappear from the gallery the next time it loads, not
+  while it's open.
 - **Landscape on very short windows:** below 336 dp of height, the Photo and Video buttons
   collapse into a single mode toggle.
 - **Background recording:** going to the background stops and finalizes a recording; there's no

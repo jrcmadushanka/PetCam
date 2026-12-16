@@ -13,10 +13,13 @@ sealed interface MediaItem {
     /** Most specific MIME type known for the item, used for sharing and viewing. */
     val mimeType: String
 
+    val origin: MediaOrigin
+
     data class Photo(
         override val id: MediaId,
         override val createdAtEpochMillis: Long,
         override val mimeType: String = "image/jpeg",
+        override val origin: MediaOrigin = MediaOrigin.CAPTURED,
     ) : MediaItem {
 
         override val type: MediaType = MediaType.PHOTO
@@ -33,6 +36,7 @@ sealed interface MediaItem {
         override val createdAtEpochMillis: Long,
         val durationMillis: Long,
         override val mimeType: String = "video/mp4",
+        override val origin: MediaOrigin = MediaOrigin.CAPTURED,
     ) : MediaItem {
 
         override val type: MediaType = MediaType.VIDEO

@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.activity.compose)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.junit)

@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.civdevops.petcam.core.designsystem.theme.PetCamTheme
 import com.civdevops.petcam.core.model.MediaId
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.media.MediaOrigin
 import com.civdevops.petcam.core.model.share.QuickShareTarget
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -144,5 +145,26 @@ class MediaViewerScreenTest {
         show(MediaViewerUiState.Ready(photo))
 
         rule.onNodeWithTag(VIEWER_POSITION_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun addedItemIsRemovedFromPetCamNotDeleted() {
+        val actions = mutableListOf<MediaViewerAction>()
+        val added = photo.copy(origin = MediaOrigin.IMPORTED)
+        show(MediaViewerUiState.Ready(added, confirmDeleteVisible = true), onAction = { actions += it })
+
+        rule.onNodeWithText(string(R.string.viewer_remove_title)).assertIsDisplayed()
+        rule.onNodeWithText(string(R.string.viewer_remove_body)).assertIsDisplayed()
+        rule.onNodeWithText(string(R.string.viewer_remove_confirm)).performClick()
+
+        assertEquals(listOf<MediaViewerAction>(MediaViewerAction.ConfirmDelete), actions)
+    }
+
+    @Test
+    fun addedItemOffersRemoveInsteadOfDelete() {
+        show(MediaViewerUiState.Ready(photo.copy(origin = MediaOrigin.IMPORTED)))
+
+        rule.onNodeWithContentDescription(string(R.string.viewer_remove)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(string(R.string.viewer_delete)).assertDoesNotExist()
     }
 }

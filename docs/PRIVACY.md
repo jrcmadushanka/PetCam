@@ -12,13 +12,23 @@ server. It never uploads photos, videos or audio.
 | Storage (Android 9 and older only) | Before the first save | Older Android versions need it to save to shared folders | Capture can't save on those versions |
 
 Pet Cam doesn't request broad photo or video read permissions. On Android 10 and later it only
-sees the media it saved itself.
+sees the media it saved itself, plus anything you add with "Add from your photos".
+
+## Adding photos and videos you already have
+
+"Add from your photos" in the gallery opens Android's system photo picker. Pet Cam gets read
+access only to the items you pick, never to the rest of your library. To keep showing them after
+a restart, Pet Cam asks Android to remember that access and stores a list of their references on
+the device. It doesn't copy the files.
+
+Removing an added item in Pet Cam gives that access back and drops the reference. The original
+stays in your phone's photos.
 
 ## Where media is stored
 
 Photos go to `Pictures/PetCam` and videos to `Movies/PetCam` through Android's MediaStore, so
-other gallery apps can see them like any other photo or video. Deleting in Pet Cam removes the
-file from the device.
+other gallery apps can see them like any other photo or video. Deleting one of these in Pet Cam
+removes the file from the device.
 
 ## Sharing
 

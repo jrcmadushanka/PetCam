@@ -52,6 +52,7 @@ import com.civdevops.petcam.core.designsystem.component.camera.CameraIconButton
 import com.civdevops.petcam.core.designsystem.component.camera.cameraControlColors
 import com.civdevops.petcam.core.designsystem.theme.CameraPreviewBackground
 import com.civdevops.petcam.core.model.media.MediaItem
+import com.civdevops.petcam.core.model.media.MediaOrigin
 import com.civdevops.petcam.core.model.share.QuickShareTarget
 
 const val VIEWER_PHOTO_TAG = "viewer_photo"
@@ -126,7 +127,7 @@ fun MediaViewerScreen(
                 ShareButton(ready.quickShareTargets, enabled = !ready.deleting, onAction = onAction)
                 CameraIconButton(
                     Icons.Rounded.Delete,
-                    stringResource(R.string.viewer_delete),
+                    stringResource(if (ready.item.isImported) R.string.viewer_remove else R.string.viewer_delete),
                     { onAction(MediaViewerAction.Delete) },
                     enabled = !ready.deleting,
                 )
@@ -264,13 +265,22 @@ private fun quickShareTargetLabel(target: QuickShareTarget): String = stringReso
 @Composable
 private fun DeleteDialog(item: MediaItem, onAction: (MediaViewerAction) -> Unit) {
     val isVideo = item is MediaItem.Video
+    // An added item isn't Pet Cam's: removing it only takes it out of the gallery.
+    val title = when {
+        item.isImported -> R.string.viewer_remove_title
+        isVideo -> R.string.viewer_delete_video_title
+        else -> R.string.viewer_delete_photo_title
+    }
     AlertDialog(
         onDismissRequest = { onAction(MediaViewerAction.DismissDelete) },
-        title = { Text(stringResource(if (isVideo) R.string.viewer_delete_video_title else R.string.viewer_delete_photo_title)) },
-        text = { Text(stringResource(R.string.viewer_delete_body)) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(if (item.isImported) R.string.viewer_remove_body else R.string.viewer_delete_body)) },
         confirmButton = {
             TextButton(onClick = { onAction(MediaViewerAction.ConfirmDelete) }) {
-                Text(stringResource(R.string.viewer_delete_confirm), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(if (item.isImported) R.string.viewer_remove_confirm else R.string.viewer_delete_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         },
         dismissButton = {
@@ -299,3 +309,5 @@ private fun MissingMessage(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Button(onClick = onBack) { Text(stringResource(R.string.viewer_missing_back)) }
     }
 }
+
+private val MediaItem.isImported: Boolean get() = origin == MediaOrigin.IMPORTED
